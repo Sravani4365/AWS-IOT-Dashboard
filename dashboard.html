@@ -1,0 +1,2814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>IOT LIVE DASHBOARD | Complete Analytics</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Leaflet (Map) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    body {
+      background: #f0f2f5;
+      color: #1e293b;
+    }
+
+    /* Main Container */
+    .app-container {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 280px;
+      background: linear-gradient(180deg, #0a0f1c 0%, #0f172a 100%);
+      color: #f1f5f9;
+      padding: 28px 20px;
+      overflow-y: auto;
+      box-shadow: 4px 0 20px rgba(0,0,0,0.3);
+    }
+
+    .logo-area {
+      padding-bottom: 28px;
+      border-bottom: 1px solid #1e293b;
+      margin-bottom: 28px;
+    }
+
+    .logo-area h1 {
+      font-size: 26px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #60a5fa, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-area p {
+      font-size: 12px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .logo-area p i {
+      color: #10b981;
+      font-size: 8px;
+    }
+
+    .nav-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 32px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      color: #94a3b8;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .nav-item:hover {
+      background: #1e293b;
+      color: #f1f5f9;
+    }
+
+    .nav-item.active {
+      background: #2563eb;
+      color: white;
+      box-shadow: 0 8px 16px -4px rgba(37, 99, 235, 0.4);
+    }
+
+    .nav-item i {
+      width: 22px;
+      font-size: 18px;
+    }
+
+    .summary-card {
+      background: #1a2634;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 28px;
+      border: 1px solid #2d3748;
+    }
+
+    .summary-card h3 {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .summary-stats {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .summary-stat {
+      text-align: center;
+    }
+
+    .summary-stat .value {
+      font-size: 26px;
+      font-weight: 700;
+      color: white;
+      margin-bottom: 4px;
+    }
+
+    .summary-stat .label {
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    .summary-footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: #64748b;
+      padding-top: 12px;
+      border-top: 1px solid #2d3748;
+    }
+
+    .online-dot {
+      width: 8px;
+      height: 8px;
+      background: #10b981;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 4px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+    }
+
+    .device-management {
+      background: #1a2634;
+      border-radius: 16px;
+      padding: 20px;
+      border: 1px solid #2d3748;
+    }
+
+    .device-management h4 {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .device-input {
+      width: 100%;
+      padding: 12px 16px;
+      background: #0f172a;
+      border: 1px solid #2d3748;
+      border-radius: 10px;
+      color: white;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    .device-input:focus {
+      outline: none;
+      border-color: #2563eb;
+    }
+
+    .btn-sidebar {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      border: none;
+      transition: all 0.3s;
+    }
+
+    .btn-sidebar.primary {
+      background: #2563eb;
+      color: white;
+    }
+
+    .btn-sidebar.primary:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-sidebar.secondary {
+      background: transparent;
+      border: 1px solid #2d3748;
+      color: #94a3b8;
+    }
+
+    .btn-sidebar.secondary:hover {
+      background: #1e293b;
+      color: white;
+    }
+
+    .btn-sidebar.danger {
+      background: transparent;
+      border: 1px solid #7f1d1d;
+      color: #f87171;
+      margin-top: 8px;
+    }
+
+    .btn-sidebar.danger:hover {
+      background: #7f1d1d;
+      color: white;
+    }
+
+    /* Main Content */
+    .main-content {
+      flex: 1;
+      overflow-y: auto;
+      background: #f8fafc;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      background: white;
+      padding: 16px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #e2e8f0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .page-info h2 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .page-info .breadcrumb {
+      font-size: 13px;
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .user-area {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ecfdf5;
+      color: #059669;
+      padding: 8px 18px;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      background: #10b981;
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+
+    .operator-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f1f5f9;
+      padding: 8px 16px;
+      border-radius: 40px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      background: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      color: #475569;
+    }
+
+    .icon-btn:hover {
+      background: #f8fafc;
+      border-color: #2563eb;
+      color: #2563eb;
+    }
+
+    /* Content Area */
+    .content-area {
+      padding: 28px;
+    }
+
+    /* Welcome Section */
+    .welcome-section {
+      background: linear-gradient(135deg, #2563eb, #1e40af);
+      border-radius: 24px;
+      padding: 28px 32px;
+      margin-bottom: 28px;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.3);
+    }
+
+    .welcome-text h1 {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .welcome-text p {
+      font-size: 15px;
+      opacity: 0.9;
+    }
+
+    .welcome-stats {
+      display: flex;
+      gap: 32px;
+    }
+
+    .welcome-stat {
+      text-align: center;
+    }
+
+    .welcome-stat .number {
+      font-size: 32px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .welcome-stat .label {
+      font-size: 13px;
+      opacity: 0.8;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    .stat-card {
+      background: white;
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+      border: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: transform 0.3s;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+    }
+
+    .stat-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+    }
+
+    .stat-icon.total { background: #dbeafe; color: #2563eb; }
+    .stat-icon.online { background: #dcfce7; color: #16a34a; }
+    .stat-icon.alert { background: #fee2e2; color: #dc2626; }
+    .stat-icon.datapoints { background: #f3e8ff; color: #8b5cf6; }
+
+    .stat-info h4 {
+      font-size: 13px;
+      color: #64748b;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .stat-info .value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    /* Devices Grid */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .section-header h3 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .view-all {
+      color: #2563eb;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .devices-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    .device-card {
+      background: white;
+      border-radius: 20px;
+      padding: 20px;
+      border: 1px solid #e2e8f0;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .device-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+      border-color: #2563eb;
+    }
+
+    .device-card.online { border-left: 4px solid #10b981; }
+    .device-card.warning { border-left: 4px solid #f59e0b; }
+    .device-card.alert { border-left: 4px solid #ef4444; }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .device-avatar {
+      width: 52px;
+      height: 52px;
+      background: #f1f5f9;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: #2563eb;
+    }
+
+    .device-info h4 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    .status-badge-small {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .status-dot.online { background: #10b981; }
+    .status-dot.warning { background: #f59e0b; }
+    .status-dot.alert { background: #ef4444; }
+
+    .card-stats {
+      display: flex;
+      justify-content: space-between;
+      padding: 16px 0;
+      border-top: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 16px;
+    }
+
+    .stat-item-small {
+      text-align: center;
+    }
+
+    .stat-item-small .value {
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .stat-item-small .label {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #64748b;
+      font-size: 12px;
+    }
+
+    /* Device Detail Page */
+    .device-detail-page {
+      display: none;
+    }
+
+    .analytics-page {
+      display: none;
+    }
+
+    .settings-page {
+      display: none;
+    }
+
+    .detail-header {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 28px;
+      background: white;
+      padding: 20px 28px;
+      border-radius: 20px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+    }
+
+    .back-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .back-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .device-title-large h2 {
+      font-size: 26px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    .device-meta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: #64748b;
+      font-size: 13px;
+    }
+
+    .detail-actions {
+      margin-left: auto;
+      display: flex;
+      gap: 12px;
+    }
+
+    .detail-btn {
+      padding: 12px 24px;
+      border-radius: 40px;
+      border: 1px solid #e2e8f0;
+      background: white;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.3s;
+    }
+
+    .detail-btn:hover {
+      background: #2563eb;
+      color: white;
+      border-color: #2563eb;
+    }
+
+    /* Stats Large */
+    .stats-large {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .stat-large {
+      background: white;
+      border-radius: 20px;
+      padding: 24px;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+    }
+
+    .stat-icon-large {
+      width: 70px;
+      height: 70px;
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+    }
+
+    .stat-icon-large.temp { background: #fee2e2; color: #ef4444; }
+    .stat-icon-large.humidity { background: #dbeafe; color: #2563eb; }
+    .stat-icon-large.status { background: #f3e8ff; color: #8b5cf6; }
+
+    .stat-content-large h4 {
+      font-size: 14px;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+
+    .stat-content-large .value-large {
+      font-size: 38px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.2;
+    }
+
+    .stat-time {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 6px;
+    }
+
+    /* Alert Bar */
+    .alert-bar {
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 16px;
+      padding: 16px 24px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .alert-rule {
+      background: #f97316;
+      color: white;
+      padding: 8px 20px;
+      border-radius: 40px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .alert-messages {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .alert-item {
+      background: white;
+      padding: 6px 18px;
+      border-radius: 40px;
+      font-size: 12px;
+      border: 1px solid #fed7aa;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Chart */
+    .chart-container {
+      background: white;
+      border-radius: 20px;
+      padding: 24px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .chart-header h4 {
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chart-controls {
+      display: flex;
+      gap: 12px;
+    }
+
+    .time-range-pills {
+      display: flex;
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 40px;
+    }
+
+    .pill {
+      padding: 8px 20px;
+      border-radius: 40px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      color: #475569;
+    }
+
+    .pill:hover {
+      background: #e2e8f0;
+    }
+
+    .pill.active {
+      background: #2563eb;
+      color: white;
+    }
+
+    .refresh-pill {
+      padding: 8px 20px;
+      border-radius: 40px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: white;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chart-wrapper {
+      height: 280px;
+      position: relative;
+    }
+
+    /* Table */
+    .table-container {
+      background: white;
+      border-radius: 20px;
+      padding: 24px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 24px;
+      overflow-x: auto;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+    }
+
+    .table-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .table-header h4 {
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      text-align: left;
+      padding: 16px 12px;
+      color: #64748b;
+      font-weight: 600;
+      font-size: 12px;
+      border-bottom: 1px solid #e2e8f0;
+      background: #f8fafc;
+    }
+
+    td {
+      padding: 14px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13px;
+    }
+
+    .status-badge {
+      padding: 6px 14px;
+      border-radius: 40px;
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-block;
+    }
+
+    .status-badge.ok { background: #dcfce7; color: #166534; }
+    .status-badge.warn { background: #fef3c7; color: #92400e; }
+    .status-badge.alert { background: #fee2e2; color: #991b1b; }
+
+    .action-icons {
+      display: flex;
+      gap: 14px;
+    }
+
+    .action-icons i {
+      cursor: pointer;
+      color: #94a3b8;
+      transition: color 0.3s;
+      font-size: 16px;
+    }
+
+    .action-icons i:hover {
+      color: #2563eb;
+    }
+
+    .action-icons i.fa-trash:hover {
+      color: #dc2626;
+    }
+
+    /* Map */
+    .map-container {
+      background: white;
+      border-radius: 20px;
+      padding: 24px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+    }
+
+    .map-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .map-header h4 {
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .map-location-badge {
+      background: #2563eb;
+      color: white;
+      padding: 6px 16px;
+      border-radius: 40px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #deviceMap {
+      height: 350px;
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid #e2e8f0;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+    }
+
+    /* Analytics Page */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .analytics-card {
+      background: white;
+      border-radius: 20px;
+      padding: 24px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+    }
+
+    .analytics-card h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .analytics-value {
+      font-size: 42px;
+      font-weight: 700;
+      color: #2563eb;
+      margin-bottom: 8px;
+    }
+
+    .analytics-label {
+      color: #64748b;
+      font-size: 13px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 10px;
+      margin: 16px 0;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #2563eb;
+      border-radius: 10px;
+    }
+
+    /* Device Distribution Chart */
+    .distribution-container {
+      background: white;
+      border-radius: 20px;
+      padding: 24px;
+      border: 1px solid #e2e8f0;
+      margin-top: 20px;
+    }
+
+    .distribution-container h3 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .distribution-chart-wrapper {
+      height: 300px;
+      position: relative;
+    }
+
+    /* Alert Devices Explanation Tooltip */
+    .info-tooltip {
+      position: relative;
+      display: inline-block;
+      margin-left: 6px;
+      cursor: help;
+    }
+
+    .info-tooltip i {
+      color: #64748b;
+      font-size: 14px;
+    }
+
+    .info-tooltip:hover .tooltip-text {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .tooltip-text {
+      visibility: hidden;
+      opacity: 0;
+      position: absolute;
+      bottom: 150%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: white;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 11px;
+      white-space: nowrap;
+      transition: opacity 0.3s;
+      z-index: 100;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+    .tooltip-text::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      margin-left: -5px;
+      border-width: 5px;
+      border-style: solid;
+      border-color: #1e293b transparent transparent transparent;
+    }
+
+    /* Settings Page */
+    .settings-section {
+      background: white;
+      border-radius: 20px;
+      padding: 24px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 20px;
+    }
+
+    .settings-section h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .setting-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .setting-item:last-child {
+      border-bottom: none;
+    }
+
+    .setting-info h4 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .setting-info p {
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .toggle-switch {
+      width: 50px;
+      height: 26px;
+      background: #e2e8f0;
+      border-radius: 30px;
+      position: relative;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .toggle-switch.active {
+      background: #2563eb;
+    }
+
+    .toggle-slider {
+      width: 22px;
+      height: 22px;
+      background: white;
+      border-radius: 50%;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: all 0.3s;
+    }
+
+    .toggle-switch.active .toggle-slider {
+      left: 26px;
+    }
+
+    /* Drawer */
+    .drawer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      display: none;
+    }
+
+    .drawer-overlay.show { display: block; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: -420px;
+      width: 400px;
+      height: 100vh;
+      background: white;
+      box-shadow: -4px 0 20px rgba(0,0,0,0.15);
+      z-index: 1001;
+      transition: right 0.3s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer.show { right: 0; }
+
+    .drawer-header {
+      padding: 24px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .drawer-header h3 {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .drawer-content {
+      padding: 24px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      font-size: 14px;
+      transition: all 0.3s;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 1100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.show { display: flex; }
+
+    .modal {
+      background: white;
+      border-radius: 24px;
+      width: 440px;
+      max-width: 90vw;
+      padding: 28px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .btn {
+      padding: 14px 24px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      border: none;
+      transition: all 0.3s;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: white;
+      flex: 1;
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-outline {
+      background: white;
+      border: 1px solid #e2e8f0;
+      flex: 1;
+    }
+
+    .btn-outline:hover {
+      background: #f8fafc;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: white;
+      border-radius: 14px;
+      padding: 16px 24px;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      z-index: 1200;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast.success { border-left: 4px solid #10b981; }
+    .toast.error { border-left: 4px solid #ef4444; }
+    .toast.info { border-left: 4px solid #3b82f6; }
+
+    @media (max-width: 1200px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .stats-large { grid-template-columns: 1fr; }
+      .analytics-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo-area">
+      <h1>IOT LIVE</h1>
+      <h1 style="font-size: 20px; margin-top: -8px;">DASHBOARD</h1>
+      <p><i class="fas fa-circle"></i> Real-time device monitoring</p>
+    </div>
+
+    <div class="nav-menu">
+      <div class="nav-item active" onclick="showHomePage()">
+        <i class="fas fa-home"></i>
+        <span>Dashboard Home</span>
+      </div>
+      <div class="nav-item" onclick="showDevicePage()">
+        <i class="fas fa-microchip"></i>
+        <span>Device View</span>
+      </div>
+      <div class="nav-item" onclick="showAnalytics()">
+        <i class="fas fa-chart-line"></i>
+        <span>Analytics</span>
+      </div>
+      <div class="nav-item" onclick="showSettings()">
+        <i class="fas fa-cog"></i>
+        <span>Settings</span>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <h3><i class="fas fa-chart-pie"></i> QUICK SUMMARY</h3>
+      <div class="summary-stats">
+        <div class="summary-stat">
+          <div class="value" id="totalDevicesSidebar">0</div>
+          <div class="label">Total</div>
+        </div>
+        <div class="summary-stat">
+          <div class="value" id="onlineDevicesSidebar">0</div>
+          <div class="label">Online</div>
+        </div>
+        <div class="summary-stat">
+          <div class="value" id="alertDevicesSidebar">0</div>
+          <div class="label">Alerts</div>
+        </div>
+      </div>
+      <div class="summary-footer">
+        <span class="online-dot"></span>
+        Last updated: <span id="sidebarTimestamp">just now</span>
+      </div>
+    </div>
+
+    <div class="device-management">
+      <h4><i class="fas fa-microchip"></i> DEVICE MANAGEMENT</h4>
+      <input type="text" id="newDeviceInput" class="device-input" placeholder="New device name" value="ESP32">
+      <button class="btn-sidebar primary" id="addDeviceBtn"><i class="fas fa-plus"></i> Add Device</button>
+      <button class="btn-sidebar secondary" id="renameDeviceBtn"><i class="fas fa-edit"></i> Rename</button>
+      <button class="btn-sidebar danger" id="deleteDeviceBtn"><i class="fas fa-trash"></i> Remove Device</button>
+      <p style="font-size: 10px; color: #64748b; margin-top: 12px; text-align: center;">
+        <i class="fas fa-info-circle"></i> Removes from UI only
+      </p>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <div class="page-info">
+        <h2 id="pageTitle">Dashboard Home</h2>
+        <div class="breadcrumb" id="breadcrumb">
+          <span><i class="fas fa-home"></i></span>
+          <span>/</span>
+          <span>All Devices</span>
+        </div>
+      </div>
+      <div class="user-area">
+        <div class="live-badge">
+          <span class="pulse-dot"></span>
+          <span>LIVE</span>
+        </div>
+        <div class="operator-badge">
+          <i class="fas fa-user-circle"></i>
+          <span id="operatorName">Jaya</span>
+        </div>
+        <!-- FIXED: Logout button with direct onclick -->
+        <div class="icon-btn" id="logoutBtn" title="Logout" onclick="logout(); return false;">
+          <i class="fas fa-sign-out-alt"></i>
+        </div>
+        <div class="icon-btn" id="openToolsBtn" title="Tools">
+          <i class="fas fa-cog"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Content Area -->
+    <div class="content-area">
+      <!-- HOME PAGE (All Devices) -->
+      <div id="homePage">
+        <!-- Welcome Section -->
+        <div class="welcome-section">
+          <div class="welcome-text">
+            <h1>Welcome back, <span id="welcomeName">Jaya</span>!</h1>
+            <p>Here's what's happening with your IoT devices today.</p>
+          </div>
+          <div class="welcome-stats">
+            <div class="welcome-stat">
+              <div class="number" id="totalDevicesWelcome">0</div>
+              <div class="label">Total</div>
+            </div>
+            <div class="welcome-stat">
+              <div class="number" id="onlineDevicesWelcome">0</div>
+              <div class="label">Online</div>
+            </div>
+            <div class="welcome-stat">
+              <div class="number" id="alertDevicesWelcome">0</div>
+              <div class="label">Alerts</div>
+              <span class="info-tooltip">
+                <i class="fas fa-question-circle"></i>
+                <span class="tooltip-text">Devices with status ALERT or exceeding thresholds</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon total"><i class="fas fa-microchip"></i></div>
+            <div class="stat-info">
+              <h4>Total Devices</h4>
+              <div class="value" id="totalDevicesCard">0</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon online"><i class="fas fa-wifi"></i></div>
+            <div class="stat-info">
+              <h4>Online Devices</h4>
+              <div class="value" id="onlineDevicesCard">0</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon alert"><i class="fas fa-exclamation-triangle"></i></div>
+            <div class="stat-info">
+              <h4>Alert Devices</h4>
+              <div class="value" id="alertDevicesCard">0</div>
+              <span class="info-tooltip">
+                <i class="fas fa-question-circle"></i>
+                <span class="tooltip-text">Devices with status ALERT or exceeding thresholds</span>
+              </span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon datapoints"><i class="fas fa-database"></i></div>
+            <div class="stat-info">
+              <h4>Data Points</h4>
+              <div class="value" id="dataPointsCard">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Devices Grid -->
+        <div class="section-header">
+          <h3><i class="fas fa-list"></i> All Devices</h3>
+          <span class="view-all" onclick="showDevicePage()">
+            View All <i class="fas fa-arrow-right"></i>
+          </span>
+        </div>
+        <div class="devices-grid" id="devicesGrid">
+          <!-- Populated by JavaScript -->
+        </div>
+      </div>
+
+      <!-- DEVICE DETAIL PAGE -->
+      <div id="devicePage" class="device-detail-page">
+        <div class="detail-header">
+          <div class="back-btn" onclick="showHomePage()">
+            <i class="fas fa-arrow-left"></i>
+          </div>
+          <div class="device-title-large">
+            <h2 id="currentDeviceName">ESP32</h2>
+            <div class="device-meta">
+              <span><i class="fas fa-map-marker-alt"></i> <span id="deviceLocation">Chennai</span></span>
+              <span><i class="fas fa-clock"></i> <span id="deviceLastSeen">Just now</span></span>
+            </div>
+          </div>
+          <div class="detail-actions">
+            <button class="detail-btn" onclick="openDrawer()"><i class="fas fa-plus"></i> Add Data</button>
+            <button class="detail-btn" id="refreshDeviceBtn"><i class="fas fa-sync-alt"></i> Refresh</button>
+          </div>
+        </div>
+
+        <!-- Large Stats Cards -->
+        <div class="stats-large">
+          <div class="stat-large">
+            <div class="stat-icon-large temp"><i class="fas fa-temperature-high"></i></div>
+            <div class="stat-content-large">
+              <h4>Temperature</h4>
+              <div class="value-large"><span id="deviceTemp">23.5</span>°C</div>
+              <div class="stat-time" id="deviceTempTime">Updated 1 min ago</div>
+            </div>
+          </div>
+          <div class="stat-large">
+            <div class="stat-icon-large humidity"><i class="fas fa-tint"></i></div>
+            <div class="stat-content-large">
+              <h4>Humidity</h4>
+              <div class="value-large"><span id="deviceHum">65</span>%</div>
+              <div class="stat-time" id="deviceHumTime">Updated 1 min ago</div>
+            </div>
+          </div>
+          <div class="stat-large">
+            <div class="stat-icon-large status"><i class="fas fa-check-circle"></i></div>
+            <div class="stat-content-large">
+              <h4>Status</h4>
+              <div class="value-large" id="deviceStatus">OK</div>
+              <div class="stat-time" id="deviceStatusTime">Updated 1 min ago</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alert Bar -->
+        <div class="alert-bar" id="alertsBar">
+          <span class="alert-rule"><i class="fas fa-bell"></i> Alert Rules</span>
+          <div class="alert-messages" id="alertMessages">
+            <span class="alert-item">Temp > 28°C</span>
+            <span class="alert-item">Humidity > 70%</span>
+            <span class="alert-item">Status ≠ OK</span>
+          </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="chart-container">
+          <div class="chart-header">
+            <h4><i class="fas fa-chart-line" style="color: #2563eb;"></i> Telemetry History</h4>
+            <div class="chart-controls">
+              <div class="time-range-pills">
+                <span class="pill active" data-range="1">1 min</span>
+                <span class="pill" data-range="5">5 min</span>
+                <span class="pill" data-range="30">30 min</span>
+              </div>
+              <div class="refresh-pill" id="chartRefreshBtn">
+                <i class="fas fa-redo-alt"></i> Refresh
+              </div>
+            </div>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="deviceChart" height="280"></canvas>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-container">
+          <div class="table-header">
+            <h4><i class="fas fa-table"></i> Recent Telemetry Records</h4>
+            <span class="view-all" onclick="exportCurrentData()">
+              Export <i class="fas fa-download"></i>
+            </span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Temperature</th>
+                <th>Humidity</th>
+                <th>Status</th>
+                <th>Latitude</th>
+                <th>Longitude</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="deviceTableBody">
+              <tr><td colspan="7" style="text-align: center; padding: 40px;">Loading data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Map -->
+        <div class="map-container">
+          <div class="map-header">
+            <h4><i class="fas fa-map-marked-alt"></i> Device Location</h4>
+            <span class="map-location-badge" id="mapLocationName">
+              <i class="fas fa-location-dot"></i> Chennai
+            </span>
+          </div>
+          <div id="deviceMap"></div>
+        </div>
+      </div>
+
+      <!-- ANALYTICS PAGE -->
+      <div id="analyticsPage" class="analytics-page">
+        <div class="detail-header">
+          <div class="back-btn" onclick="showHomePage()">
+            <i class="fas fa-arrow-left"></i>
+          </div>
+          <div class="device-title-large">
+            <h2>Analytics Dashboard</h2>
+            <div class="device-meta">
+              <span><i class="fas fa-chart-line"></i> Real-time analytics</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="analytics-grid">
+          <div class="analytics-card">
+            <h3><i class="fas fa-temperature-high" style="color: #ef4444;"></i> Average Temperature</h3>
+            <div class="analytics-value" id="avgTemp">24.6°C</div>
+            <div class="analytics-label">Across all devices - Last 24 hours</div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="tempProgress" style="width: 65%;"></div>
+            </div>
+            <p style="color: #64748b; font-size: 12px; margin-top: 8px;">
+              <i class="fas fa-arrow-up" style="color: #ef4444;"></i> 2.3° higher than yesterday
+            </p>
+          </div>
+
+          <div class="analytics-card">
+            <h3><i class="fas fa-tint" style="color: #2563eb;"></i> Average Humidity</h3>
+            <div class="analytics-value" id="avgHum">62.8%</div>
+            <div class="analytics-label">Across all devices - Last 24 hours</div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="humProgress" style="width: 58%;"></div>
+            </div>
+            <p style="color: #64748b; font-size: 12px; margin-top: 8px;">
+              <i class="fas fa-arrow-down" style="color: #2563eb;"></i> 5% lower than yesterday
+            </p>
+          </div>
+
+          <div class="analytics-card">
+            <h3><i class="fas fa-check-circle" style="color: #10b981;"></i> Uptime</h3>
+            <div class="analytics-value" id="uptimeValue">99.8%</div>
+            <div class="analytics-label">Average device uptime - Last 30 days</div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="uptimeProgress" style="width: 99.8%;"></div>
+            </div>
+            <p style="color: #64748b; font-size: 12px; margin-top: 8px;">
+              <i class="fas fa-check-circle" style="color: #10b981;"></i> Excellent reliability
+            </p>
+          </div>
+
+          <div class="analytics-card">
+            <h3><i class="fas fa-exclamation-triangle" style="color: #f59e0b;"></i> Alert Frequency</h3>
+            <div class="analytics-value" id="alertFrequency">12</div>
+            <div class="analytics-label">Alerts triggered this week</div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="alertProgress" style="width: 40%;"></div>
+            </div>
+            <p style="color: #64748b; font-size: 12px; margin-top: 8px;">
+              <i class="fas fa-arrow-down" style="color: #10b981;"></i> 8 fewer than last week
+            </p>
+          </div>
+        </div>
+
+        <!-- Device Distribution Chart -->
+        <div class="distribution-container">
+          <h3><i class="fas fa-chart-pie"></i> Device Status Distribution</h3>
+          <div class="distribution-chart-wrapper">
+            <canvas id="distributionChart" height="250"></canvas>
+          </div>
+          <div style="display: flex; justify-content: center; gap: 30px; margin-top: 20px;">
+            <div><span style="color: #10b981;">●</span> OK: <span id="okCount">4</span></div>
+            <div><span style="color: #f59e0b;">●</span> WARN: <span id="warnCount">0</span></div>
+            <div><span style="color: #ef4444;">●</span> ALERT: <span id="alertCount">0</span></div>
+          </div>
+        </div>
+
+        <!-- Additional Analytics Chart -->
+        <div class="distribution-container" style="margin-top: 20px;">
+          <h3><i class="fas fa-chart-bar"></i> Temperature Trends (Last 7 Days)</h3>
+          <div style="height: 250px;">
+            <canvas id="trendsChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS PAGE -->
+      <div id="settingsPage" class="settings-page">
+        <div class="detail-header">
+          <div class="back-btn" onclick="showHomePage()">
+            <i class="fas fa-arrow-left"></i>
+          </div>
+          <div class="device-title-large">
+            <h2>Settings</h2>
+            <div class="device-meta">
+              <span><i class="fas fa-cog"></i> Configure your dashboard</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3><i class="fas fa-bell"></i> Notifications</h3>
+          <div class="setting-item">
+            <div class="setting-info">
+              <h4>Email Alerts</h4>
+              <p>Receive email notifications for device alerts</p>
+            </div>
+            <div class="toggle-switch active" id="emailToggle">
+              <div class="toggle-slider"></div>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <h4>SMS Alerts</h4>
+              <p>Receive SMS for critical alerts</p>
+            </div>
+            <div class="toggle-switch" id="smsToggle">
+              <div class="toggle-slider"></div>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <h4>Push Notifications</h4>
+              <p>Browser push notifications</p>
+            </div>
+            <div class="toggle-switch active" id="pushToggle">
+              <div class="toggle-slider"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3><i class="fas fa-chart-line"></i> Data Preferences</h3>
+          <div class="setting-item">
+            <div class="setting-info">
+              <h4>Auto-refresh Interval</h4>
+              <p>How often to refresh device data</p>
+            </div>
+            <select class="form-control" style="width: 120px;" id="refreshInterval">
+              <option value="30">30 seconds</option>
+              <option value="60" selected>1 minute</option>
+              <option value="300">5 minutes</option>
+            </select>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <h4>Default Time Range</h4>
+              <p>Default chart time range</p>
+            </div>
+            <select class="form-control" style="width: 120px;" id="defaultRange">
+              <option value="1">1 minute</option>
+              <option value="5" selected>5 minutes</option>
+              <option value="30">30 minutes</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3><i class="fas fa-map-marked-alt"></i> Map Settings</h3>
+          <div class="setting-item">
+            <div class="setting-info">
+              <h4>Default Map Center</h4>
+              <p>Initial map view location</p>
+            </div>
+            <select class="form-control" style="width: 150px;" id="mapCenter">
+              <option value="chennai">Chennai</option>
+              <option value="bangalore">Bangalore</option>
+              <option value="mumbai">Mumbai</option>
+              <option value="delhi">Delhi</option>
+            </select>
+          </div>
+          <div class="setting-item">
+            <div class="setting-info">
+              <h4>Map Zoom Level</h4>
+              <p>Default zoom when loading map</p>
+            </div>
+            <select class="form-control" style="width: 100px;" id="mapZoom">
+              <option value="10">10x</option>
+              <option value="12" selected>12x</option>
+              <option value="14">14x</option>
+              <option value="16">16x</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Drawer -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="toolsDrawer">
+  <div class="drawer-header">
+    <h3><i class="fas fa-tools"></i> Tools & Utilities</h3>
+    <div class="icon-btn" onclick="closeDrawer()"><i class="fas fa-times"></i></div>
+  </div>
+  <div class="drawer-content">
+    <h4 style="margin-bottom: 20px;">Manual Add Telemetry</h4>
+    
+    <div class="form-group">
+      <label>Device ID</label>
+      <input id="manualDeviceId" class="form-control" value="ESP32">
+    </div>
+    <div class="form-group">
+      <label>Temperature (°C)</label>
+      <input id="manualTemp" type="number" step="0.1" class="form-control" value="25.5">
+    </div>
+    <div class="form-group">
+      <label>Humidity (%)</label>
+      <input id="manualHum" type="number" step="0.1" class="form-control" value="60">
+    </div>
+    <div class="form-group">
+      <label>Status</label>
+      <select id="manualStatus" class="form-control">
+        <option value="OK">OK</option>
+        <option value="WARN">WARN</option>
+        <option value="ALERT">ALERT</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Latitude</label>
+      <input id="manualLat" class="form-control" value="13.0827">
+    </div>
+    <div class="form-group">
+      <label>Longitude</label>
+      <input id="manualLng" class="form-control" value="80.2707">
+    </div>
+
+    <button class="btn-primary" style="width: 100%; margin-bottom: 20px;" id="manualAddBtn">Add Telemetry</button>
+
+    <hr style="margin: 24px 0; border: none; border-top: 1px solid #e2e8f0;">
+
+    <h4 style="margin-bottom: 16px;">Generate Sample Data</h4>
+    <button class="btn-outline" style="width: 100%; margin-bottom: 16px;" id="generateBtn"><i class="fas fa-dice"></i> Generate 20 Points</button>
+
+    <hr style="margin: 24px 0; border: none; border-top: 1px solid #e2e8f0;">
+
+    <h4 style="margin-bottom: 16px;">Export Data</h4>
+    <div class="form-group">
+      <label>From Date</label>
+      <input type="date" id="exportFrom" class="form-control">
+    </div>
+    <div class="form-group">
+      <label>To Date</label>
+      <input type="date" id="exportTo" class="form-control">
+    </div>
+    <button class="btn-outline" style="width: 100%; margin-bottom: 8px;" id="downloadCsvBtn"><i class="fas fa-download"></i> Download CSV</button>
+    
+    <h4 style="margin: 24px 0 16px;">Import CSV</h4>
+    <input type="file" id="csvInput" accept=".csv" class="form-control" style="padding: 10px;">
+    <button class="btn-outline" style="width: 100%; margin-top: 8px;" id="importCsvBtn"><i class="fas fa-upload"></i> Import CSV</button>
+    <div id="csvStatus" style="font-size: 12px; margin-top: 8px; color: #64748b;"></div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <h3 style="margin-bottom: 20px;"><i class="fas fa-edit"></i> Edit Record</h3>
+    <input type="hidden" id="editTimestamp">
+    <div class="form-group">
+      <label>Temperature (°C)</label>
+      <input id="editTemp" type="number" step="0.1" class="form-control">
+    </div>
+    <div class="form-group">
+      <label>Humidity (%)</label>
+      <input id="editHum" type="number" step="0.1" class="form-control">
+    </div>
+    <div class="form-group">
+      <label>Status</label>
+      <select id="editStatus" class="form-control">
+        <option value="OK">OK</option>
+        <option value="WARN">WARN</option>
+        <option value="ALERT">ALERT</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Latitude</label>
+      <input id="editLat" type="number" step="0.00001" class="form-control">
+    </div>
+    <div class="form-group">
+      <label>Longitude</label>
+      <input id="editLng" type="number" step="0.00001" class="form-control">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeEditModal()">Cancel</button>
+      <button class="btn-primary" id="saveEditBtn">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <h3 style="color: #dc2626; margin-bottom: 16px;"><i class="fas fa-exclamation-triangle"></i> Delete Record</h3>
+    <p style="margin-bottom: 24px; color: #475569;">This action cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeConfirmModal()">Cancel</button>
+      <button class="btn-primary" style="background: #dc2626;" id="confirmDeleteBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- View Modal -->
+<div class="modal-overlay" id="viewModal">
+  <div class="modal">
+    <h3 style="margin-bottom: 20px;"><i class="fas fa-info-circle"></i> Record Details</h3>
+    <div id="viewDetails" style="line-height: 2; margin-bottom: 20px;"></div>
+    <button class="btn-primary" style="width: 100%;" onclick="closeViewModal()">Close</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <i class="fas fa-check-circle" style="color: #10b981;"></i>
+  <span id="toastMessage">Success</span>
+</div>
+
+<script>
+  // ==================== FIXED LOGOUT FUNCTION ====================
+  function logout() {
+    console.log("Logout clicked - redirecting to login page");
+    
+    // Clear any session/local storage
+    try {
+      localStorage.removeItem("currentUser");
+      sessionStorage.removeItem("currentUser");
+      localStorage.removeItem("user");
+      sessionStorage.removeItem("user");
+      localStorage.clear(); // Clear all localStorage as backup
+    } catch(e) {
+      console.log("Error clearing storage:", e);
+    }
+    
+    // Show toast message
+    const toast = document.getElementById("toast");
+    if (toast) {
+      const icon = toast.querySelector('i');
+      const message = document.getElementById("toastMessage");
+      if (icon) icon.className = "fas fa-info-circle";
+      if (message) message.textContent = "Logging out...";
+      toast.className = "toast show info";
+      setTimeout(() => toast.classList.remove("show"), 1000);
+    }
+    
+    // FIXED: Direct redirect to login.html in the same directory
+    setTimeout(function() {
+      window.location.href = "login.html";
+    }, 800);
+    
+    return false;
+  }
+
+  // ==================== STATE ====================
+  const user = { name: "Jaya" };
+  let devices = JSON.parse(localStorage.getItem("devices") || '["ESP32","device-001","device-002","sensor-01"]');
+  devices = [...new Set(devices)].sort();
+  
+  let selectedDevice = "ESP32";
+  let currentMinutes = 5;
+  let deviceChart = null;
+  let distributionChart = null;
+  let trendsChart = null;
+  let map = null;
+  let markers = {};
+  let devicePoints = {};
+  let pendingDeleteTs = null;
+  let refreshInterval = null;
+
+  // Indian cities
+  const cities = [
+    { name: "Chennai", lat: 13.0827, lng: 80.2707 },
+    { name: "Bangalore", lat: 12.9716, lng: 77.5946 },
+    { name: "Mumbai", lat: 19.0760, lng: 72.8777 },
+    { name: "Hyderabad", lat: 17.3850, lng: 78.4867 },
+    { name: "Kolkata", lat: 22.5726, lng: 88.3639 },
+    { name: "Delhi", lat: 28.6139, lng: 77.2090 },
+    { name: "Pune", lat: 18.5204, lng: 73.8567 },
+    { name: "Ahmedabad", lat: 23.0225, lng: 72.5714 }
+  ];
+
+  // ==================== UTILITIES ====================
+  function $(id) { return document.getElementById(id); }
+
+  function fmtTime(ms) {
+    try { return new Date(ms).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+    catch { return String(ms); }
+  }
+
+  function fmtDateTime(ms) {
+    try { return new Date(ms).toLocaleString(); }
+    catch { return String(ms); }
+  }
+
+  function showToast(msg, type = "success") {
+    const toast = $("toast");
+    const icon = toast.querySelector('i');
+    const message = $("toastMessage");
+    
+    message.textContent = msg;
+    toast.className = `toast show ${type}`;
+    
+    if (type === "success") icon.className = "fas fa-check-circle";
+    else if (type === "error") icon.className = "fas fa-exclamation-circle";
+    else icon.className = "fas fa-info-circle";
+    
+    setTimeout(() => toast.classList.remove("show"), 3000);
+  }
+
+  function saveDevices() {
+    localStorage.setItem("devices", JSON.stringify(devices));
+  }
+
+  // Get location for device (changes every minute)
+  function getDeviceLocation(deviceId, timestamp = Date.now()) {
+    const hash = deviceId.split('').reduce((a, b) => a + b.charCodeAt(0), 0);
+    const timeSlot = Math.floor(timestamp / 60000);
+    const cityIndex = (hash + timeSlot) % cities.length;
+    const city = cities[cityIndex];
+    return {
+      lat: Number((city.lat + (timeSlot % 100) / 10000).toFixed(6)),
+      lng: Number((city.lng + (timeSlot % 100) / 10000).toFixed(6)),
+      name: city.name
+    };
+  }
+
+  // Generate data for a device
+  function generateDeviceData(deviceId, minutes = 5) {
+    const now = Date.now();
+    const points = [];
+    
+    for (let i = 0; i < minutes; i++) {
+      const timestamp = now - (i * 60000);
+      const location = getDeviceLocation(deviceId, timestamp);
+      
+      const temp = Number((20 + Math.sin(i / 10) * 5 + (Math.random() * 2 - 1)).toFixed(1));
+      const hum = Number((50 + Math.cos(i / 8) * 10 + (Math.random() * 3 - 1.5)).toFixed(1));
+      
+      let status = "OK";
+      if (temp > 30 || hum > 75) status = "ALERT";
+      else if (temp > 26 || hum > 65) status = "WARN";
+      
+      points.push({
+        timestamp,
+        temperature: temp,
+        humidity: hum,
+        status,
+        latitude: location.lat,
+        longitude: location.lng,
+        city: location.name
+      });
+    }
+    
+    return points.sort((a, b) => b.timestamp - a.timestamp);
+  }
+
+  // Initialize all data
+  function initializeAllData() {
+    devices.forEach(device => {
+      if (!devicePoints[device]) {
+        devicePoints[device] = generateDeviceData(device, 30);
+      }
+    });
+    updateHomePage();
+    if (selectedDevice) updateDevicePage();
+    updateAnalyticsCharts();
+  }
+
+  // ==================== PAGE NAVIGATION ====================
+  window.showHomePage = function() {
+    $("homePage").style.display = "block";
+    $("devicePage").style.display = "none";
+    $("analyticsPage").style.display = "none";
+    $("settingsPage").style.display = "none";
+    $("pageTitle").textContent = "Dashboard Home";
+    $("breadcrumb").innerHTML = '<span><i class="fas fa-home"></i></span> <span>/</span> <span>All Devices</span>';
+    
+    document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+    document.querySelector('.nav-item:first-child').classList.add('active');
+    
+    updateHomePage();
+  };
+
+  window.showDevicePage = function() {
+    $("homePage").style.display = "none";
+    $("devicePage").style.display = "block";
+    $("analyticsPage").style.display = "none";
+    $("settingsPage").style.display = "none";
+    $("pageTitle").textContent = "Device Details";
+    $("breadcrumb").innerHTML = `<span><i class="fas fa-home"></i></span> <span>/</span> <span>${selectedDevice}</span>`;
+    
+    document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+    document.querySelector('.nav-item:nth-child(2)').classList.add('active');
+    
+    updateDevicePage();
+  };
+
+  window.showAnalytics = function() {
+    $("homePage").style.display = "none";
+    $("devicePage").style.display = "none";
+    $("analyticsPage").style.display = "block";
+    $("settingsPage").style.display = "none";
+    $("pageTitle").textContent = "Analytics";
+    $("breadcrumb").innerHTML = '<span><i class="fas fa-home"></i></span> <span>/</span> <span>Analytics</span>';
+    
+    document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+    document.querySelector('.nav-item:nth-child(3)').classList.add('active');
+    
+    updateAnalyticsCharts();
+  };
+
+  window.showSettings = function() {
+    $("homePage").style.display = "none";
+    $("devicePage").style.display = "none";
+    $("analyticsPage").style.display = "none";
+    $("settingsPage").style.display = "block";
+    $("pageTitle").textContent = "Settings";
+    $("breadcrumb").innerHTML = '<span><i class="fas fa-home"></i></span> <span>/</span> <span>Settings</span>';
+    
+    document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+    document.querySelector('.nav-item:nth-child(4)').classList.add('active');
+  };
+
+  window.viewDevice = function(deviceId) {
+    selectedDevice = deviceId;
+    $("currentDeviceName").textContent = deviceId;
+    showDevicePage();
+  };
+
+  // ==================== HOME PAGE ====================
+  function updateHomePage() {
+    const totalDevices = devices.length;
+    let online = 0, alerts = 0, totalPoints = 0;
+    
+    devices.forEach(device => {
+      const points = devicePoints[device] || [];
+      if (points.length > 0) {
+        const latest = points[0];
+        if (latest.status === "OK") online++;
+        else if (latest.status === "ALERT") alerts++;
+        totalPoints += points.length;
+      }
+    });
+
+    $("totalDevicesSidebar").textContent = totalDevices;
+    $("onlineDevicesSidebar").textContent = online;
+    $("alertDevicesSidebar").textContent = alerts;
+    $("sidebarTimestamp").textContent = fmtTime(Date.now());
+    
+    $("totalDevicesWelcome").textContent = totalDevices;
+    $("onlineDevicesWelcome").textContent = online;
+    $("alertDevicesWelcome").textContent = alerts;
+    
+    $("totalDevicesCard").textContent = totalDevices;
+    $("onlineDevicesCard").textContent = online;
+    $("alertDevicesCard").textContent = alerts;
+    $("dataPointsCard").textContent = totalPoints;
+
+    const grid = $("devicesGrid");
+    grid.innerHTML = "";
+
+    devices.forEach(device => {
+      const points = devicePoints[device] || [];
+      const latest = points[0] || { temperature: '--', humidity: '--', status: 'OK', timestamp: Date.now() };
+      const statusClass = latest.status === "OK" ? "online" : latest.status === "WARN" ? "warning" : "alert";
+      
+      const card = document.createElement("div");
+      card.className = `device-card ${statusClass}`;
+      card.onclick = () => viewDevice(device);
+      
+      card.innerHTML = `
+        <div class="card-header">
+          <div class="device-avatar"><i class="fas fa-microchip"></i></div>
+          <div class="device-info">
+            <h4>${device}</h4>
+            <div class="status-badge-small">
+              <span class="status-dot ${statusClass}"></span>
+              <span>${latest.status || 'Unknown'}</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-stats">
+          <div class="stat-item-small">
+            <div class="value">${latest.temperature !== '--' ? latest.temperature + '°' : '--'}</div>
+            <div class="label">Temp</div>
+          </div>
+          <div class="stat-item-small">
+            <div class="value">${latest.humidity !== '--' ? latest.humidity + '%' : '--'}</div>
+            <div class="label">Humidity</div>
+          </div>
+          <div class="stat-item-small">
+            <div class="value">${latest.status || '--'}</div>
+            <div class="label">Status</div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <span><i class="far fa-clock"></i> ${latest.timestamp ? fmtTime(latest.timestamp) : 'never'}</span>
+          <i class="fas fa-chevron-right"></i>
+        </div>
+      `;
+      
+      grid.appendChild(card);
+    });
+  }
+
+  // ==================== ANALYTICS CHARTS ====================
+  function updateAnalyticsCharts() {
+    let totalTemp = 0, totalHum = 0, deviceCount = 0;
+    let okCount = 0, warnCount = 0, alertCount = 0;
+    let totalAlerts = 0;
+    
+    devices.forEach(device => {
+      const points = devicePoints[device] || [];
+      if (points.length > 0) {
+        const latest = points[0];
+        totalTemp += latest.temperature;
+        totalHum += latest.humidity;
+        deviceCount++;
+        
+        if (latest.status === "OK") okCount++;
+        else if (latest.status === "WARN") warnCount++;
+        else if (latest.status === "ALERT") alertCount++;
+        
+        totalAlerts += points.filter(p => p.status !== "OK").length;
+      }
+    });
+
+    const avgTemp = deviceCount > 0 ? (totalTemp / deviceCount).toFixed(1) : "24.6";
+    const avgHum = deviceCount > 0 ? (totalHum / deviceCount).toFixed(1) : "62.8";
+    
+    $("avgTemp").textContent = avgTemp + "°C";
+    $("avgHum").textContent = avgHum + "%";
+    $("uptimeValue").textContent = "99.8%";
+    $("alertFrequency").textContent = Math.min(20, Math.max(5, totalAlerts));
+    
+    $("tempProgress").style.width = (parseFloat(avgTemp) / 40 * 100) + "%";
+    $("humProgress").style.width = (parseFloat(avgHum) / 100 * 100) + "%";
+    $("uptimeProgress").style.width = "99.8%";
+    $("alertProgress").style.width = (parseInt($("alertFrequency").textContent) / 30 * 100) + "%";
+    
+    $("okCount").textContent = okCount;
+    $("warnCount").textContent = warnCount;
+    $("alertCount").textContent = alertCount;
+
+    const distCtx = $("distributionChart").getContext("2d");
+    if (distributionChart) distributionChart.destroy();
+    
+    distributionChart = new Chart(distCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['OK', 'WARN', 'ALERT'],
+        datasets: [{
+          data: [okCount, warnCount, alertCount],
+          backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } }
+      }
+    });
+
+    const trendsCtx = $("trendsChart").getContext("2d");
+    if (trendsChart) trendsChart.destroy();
+    
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const tempData = days.map(() => 20 + Math.random() * 10);
+    
+    trendsChart = new Chart(trendsCtx, {
+      type: 'line',
+      data: {
+        labels: days,
+        datasets: [{
+          label: 'Temperature (°C)',
+          data: tempData,
+          borderColor: '#ef4444',
+          backgroundColor: 'rgba(239,68,68,0.1)',
+          tension: 0.4,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false
+      }
+    });
+  }
+
+  // ==================== DEVICE PAGE ====================
+  function updateDevicePage() {
+    if (!devicePoints[selectedDevice]) {
+      devicePoints[selectedDevice] = generateDeviceData(selectedDevice, 30);
+    }
+    
+    const points = devicePoints[selectedDevice];
+    if (points.length === 0) return;
+
+    const latest = points[0];
+    const location = getDeviceLocation(selectedDevice, latest.timestamp);
+
+    $("deviceTemp").textContent = latest.temperature.toFixed(1);
+    $("deviceHum").textContent = latest.humidity.toFixed(1);
+    $("deviceStatus").textContent = latest.status;
+    $("deviceLocation").textContent = location.name;
+    $("mapLocationName").innerHTML = `<i class="fas fa-location-dot"></i> ${location.name}`;
+    $("deviceLastSeen").textContent = fmtTime(latest.timestamp);
+    $("deviceTempTime").textContent = `Updated ${fmtTime(latest.timestamp)}`;
+    $("deviceHumTime").textContent = `Updated ${fmtTime(latest.timestamp)}`;
+    $("deviceStatusTime").textContent = `Updated ${fmtTime(latest.timestamp)}`;
+
+    const alerts = points.filter(p => p.temperature > 28 || p.humidity > 70 || p.status !== "OK").slice(0, 3);
+    const alertDiv = $("alertMessages");
+    if (alerts.length > 0) {
+      alertDiv.innerHTML = alerts.map(a => 
+        `<span class="alert-item"><i class="fas fa-exclamation-circle" style="color: ${a.status === 'ALERT' ? '#ef4444' : '#f59e0b'};"></i> ${a.status}: ${a.temperature}°C, ${a.humidity}%</span>`
+      ).join('');
+    } else {
+      alertDiv.innerHTML = '<span class="alert-item"><i class="fas fa-check-circle" style="color: #10b981;"></i> No active alerts</span>';
+    }
+
+    const chartPoints = points.slice(0, currentMinutes).sort((a, b) => a.timestamp - b.timestamp);
+    updateDeviceChart(chartPoints);
+    updateDeviceTable(points);
+    updateDeviceMap(selectedDevice, latest);
+  }
+
+  function updateDeviceChart(points) {
+    const ctx = $("deviceChart").getContext("2d");
+    if (deviceChart) deviceChart.destroy();
+
+    deviceChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: points.map(p => fmtTime(p.timestamp)),
+        datasets: [
+          { 
+            label: "Temperature (°C)", 
+            data: points.map(p => p.temperature), 
+            borderColor: "#ef4444", 
+            backgroundColor: "rgba(239,68,68,0.1)",
+            tension: 0.3, 
+            fill: true,
+            pointRadius: 5,
+            borderWidth: 3
+          },
+          { 
+            label: "Humidity (%)", 
+            data: points.map(p => p.humidity), 
+            borderColor: "#2563eb", 
+            backgroundColor: "rgba(37,99,235,0.1)",
+            tension: 0.3, 
+            fill: true,
+            pointRadius: 5,
+            borderWidth: 3
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { 
+          legend: { labels: { color: "#475569", font: { size: 12 } } }
+        }
+      }
+    });
+  }
+
+  function updateDeviceTable(points) {
+    const tbody = $("deviceTableBody");
+    tbody.innerHTML = "";
+
+    points.slice(0, 10).forEach(p => {
+      const statusClass = p.status === "OK" ? "ok" : p.status === "WARN" ? "warn" : "alert";
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${fmtTime(p.timestamp)}</td>
+        <td>${p.temperature.toFixed(1)}°C</td>
+        <td>${p.humidity.toFixed(1)}%</td>
+        <td><span class="status-badge ${statusClass}">${p.status}</span></td>
+        <td>${p.latitude.toFixed(5)}</td>
+        <td>${p.longitude.toFixed(5)}</td>
+        <td class="action-icons">
+          <i class="fas fa-eye" onclick="viewRecord(${p.timestamp})" title="View"></i>
+          <i class="fas fa-edit" onclick="editRecord(${p.timestamp})" title="Edit"></i>
+          <i class="fas fa-trash" onclick="deleteRecord(${p.timestamp})" title="Delete"></i>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function updateDeviceMap(deviceId, point) {
+    if (!map) {
+      map = L.map("deviceMap").setView([point.latitude, point.longitude], 14);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(map);
+    }
+
+    const color = point.status === "OK" ? "#10b981" : point.status === "WARN" ? "#f59e0b" : "#ef4444";
+
+    const customIcon = L.divIcon({
+      className: 'custom-marker',
+      html: `
+        <div style="position: relative;">
+          <div style="width: 20px; height: 20px; background: ${color}; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 20px ${color};"></div>
+          <div style="position: absolute; top: -25px; left: -15px; background: white; padding: 4px 8px; border-radius: 20px; font-size: 11px; font-weight: bold; border: 1px solid #e2e8f0; white-space: nowrap;">
+            <i class="fas fa-microchip" style="color: ${color};"></i> ${deviceId}
+          </div>
+        </div>
+      `,
+      iconSize: [30, 30],
+      iconAnchor: [15, 15]
+    });
+
+    if (markers[deviceId]) {
+      markers[deviceId].setLatLng([point.latitude, point.longitude]);
+    } else {
+      markers[deviceId] = L.marker([point.latitude, point.longitude], { icon: customIcon }).addTo(map);
+    }
+
+    markers[deviceId].bindPopup(`
+      <div style="min-width: 200px;">
+        <h4 style="margin: 0 0 8px;">${deviceId}</h4>
+        <p style="margin: 4px 0;"><i class="fas fa-map-pin" style="color: #2563eb;"></i> ${point.city}</p>
+        <p style="margin: 4px 0;"><i class="fas fa-temperature-high" style="color: #ef4444;"></i> ${point.temperature}°C</p>
+        <p style="margin: 4px 0;"><i class="fas fa-tint" style="color: #2563eb;"></i> ${point.humidity}%</p>
+        <p style="margin: 4px 0;"><i class="fas fa-circle" style="color: ${color};"></i> Status: ${point.status}</p>
+      </div>
+    `);
+
+    map.setView([point.latitude, point.longitude], 14);
+  }
+
+  // ==================== MODAL FUNCTIONS ====================
+  window.viewRecord = function(timestamp) {
+    const point = devicePoints[selectedDevice].find(p => p.timestamp === timestamp);
+    if (!point) return;
+    
+    $("viewDetails").innerHTML = `
+      <div><strong>Time:</strong> ${fmtDateTime(point.timestamp)}</div>
+      <div><strong>Temperature:</strong> ${point.temperature.toFixed(1)}°C</div>
+      <div><strong>Humidity:</strong> ${point.humidity.toFixed(1)}%</div>
+      <div><strong>Status:</strong> ${point.status}</div>
+      <div><strong>Location:</strong> ${point.city}</div>
+      <div><strong>Latitude:</strong> ${point.latitude.toFixed(6)}</div>
+      <div><strong>Longitude:</strong> ${point.longitude.toFixed(6)}</div>
+    `;
+    $("viewModal").classList.add("show");
+  };
+
+  window.closeViewModal = function() {
+    $("viewModal").classList.remove("show");
+  };
+
+  window.editRecord = function(timestamp) {
+    const point = devicePoints[selectedDevice].find(p => p.timestamp === timestamp);
+    if (!point) return;
+    
+    $("editTimestamp").value = timestamp;
+    $("editTemp").value = point.temperature;
+    $("editHum").value = point.humidity;
+    $("editStatus").value = point.status;
+    $("editLat").value = point.latitude;
+    $("editLng").value = point.longitude;
+    $("editModal").classList.add("show");
+  };
+
+  window.closeEditModal = function() {
+    $("editModal").classList.remove("show");
+  };
+
+  $("saveEditBtn").onclick = function() {
+    const ts = Number($("editTimestamp").value);
+    const idx = devicePoints[selectedDevice].findIndex(p => p.timestamp === ts);
+    if (idx !== -1) {
+      devicePoints[selectedDevice][idx] = {
+        ...devicePoints[selectedDevice][idx],
+        temperature: Number($("editTemp").value),
+        humidity: Number($("editHum").value),
+        status: $("editStatus").value,
+        latitude: Number($("editLat").value),
+        longitude: Number($("editLng").value)
+      };
+      updateDevicePage();
+      showToast("Record updated", "success");
+    }
+    closeEditModal();
+  };
+
+  window.deleteRecord = function(timestamp) {
+    pendingDeleteTs = timestamp;
+    $("confirmModal").classList.add("show");
+  };
+
+  window.closeConfirmModal = function() {
+    $("confirmModal").classList.remove("show");
+    pendingDeleteTs = null;
+  };
+
+  $("confirmDeleteBtn").onclick = function() {
+    if (pendingDeleteTs) {
+      devicePoints[selectedDevice] = devicePoints[selectedDevice].filter(p => p.timestamp !== pendingDeleteTs);
+      updateDevicePage();
+      showToast("Record deleted", "success");
+    }
+    closeConfirmModal();
+  };
+
+  // ==================== DRAWER ====================
+  window.openDrawer = function() {
+    $("toolsDrawer").classList.add("show");
+    $("drawerOverlay").classList.add("show");
+  };
+
+  window.closeDrawer = function() {
+    $("toolsDrawer").classList.remove("show");
+    $("drawerOverlay").classList.remove("show");
+  };
+
+  // ==================== EVENT LISTENERS ====================
+  $("addDeviceBtn").onclick = function() {
+    const name = $("newDeviceInput").value.trim();
+    if (!name) { showToast("Enter device name", "error"); return; }
+    if (!devices.includes(name)) {
+      devices.push(name);
+      devices.sort();
+      saveDevices();
+      devicePoints[name] = generateDeviceData(name, 30);
+      updateHomePage();
+      updateAnalyticsCharts();
+      showToast(`Device "${name}" added`, "success");
+    }
+  };
+
+  $("renameDeviceBtn").onclick = function() {
+    const newName = $("newDeviceInput").value.trim();
+    if (!newName || !selectedDevice) { showToast("Select a device and enter new name", "error"); return; }
+    
+    const idx = devices.indexOf(selectedDevice);
+    if (idx !== -1) {
+      devices[idx] = newName;
+      devicePoints[newName] = devicePoints[selectedDevice];
+      delete devicePoints[selectedDevice];
+      devices = [...new Set(devices)].sort();
+      selectedDevice = newName;
+      saveDevices();
+      $("currentDeviceName").textContent = newName;
+      updateHomePage();
+      updateDevicePage();
+      updateAnalyticsCharts();
+      showToast(`Device renamed to "${newName}"`, "success");
+    }
+  };
+
+  $("deleteDeviceBtn").onclick = function() {
+    if (!selectedDevice) return;
+    devices = devices.filter(d => d !== selectedDevice);
+    delete devicePoints[selectedDevice];
+    selectedDevice = devices[0] || null;
+    saveDevices();
+    updateHomePage();
+    updateAnalyticsCharts();
+    if (selectedDevice) {
+      $("currentDeviceName").textContent = selectedDevice;
+      updateDevicePage();
+    }
+    showToast("Device removed from UI", "info");
+  };
+
+  $("refreshDeviceBtn").onclick = function() {
+    devicePoints[selectedDevice] = generateDeviceData(selectedDevice, 30);
+    updateDevicePage();
+    showToast("Device data refreshed", "success");
+  };
+
+  $("chartRefreshBtn").onclick = function() {
+    const newPoints = generateDeviceData(selectedDevice, 30);
+    devicePoints[selectedDevice] = newPoints;
+    updateDevicePage();
+    showToast("Chart updated", "success");
+  };
+
+  document.querySelectorAll('.pill').forEach(pill => {
+    pill.onclick = function() {
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      this.classList.add('active');
+      currentMinutes = parseInt(this.dataset.range);
+      
+      const points = devicePoints[selectedDevice] || [];
+      const filteredPoints = points.slice(0, currentMinutes).sort((a, b) => a.timestamp - b.timestamp);
+      updateDeviceChart(filteredPoints);
+      showToast(`Showing last ${currentMinutes} minute${currentMinutes > 1 ? 's' : ''}`, "info");
+    };
+  });
+
+  $("manualAddBtn").onclick = function() {
+    const deviceId = $("manualDeviceId").value.trim() || selectedDevice;
+    const location = getDeviceLocation(deviceId, Date.now());
+    
+    const point = {
+      timestamp: Date.now(),
+      temperature: Number($("manualTemp").value),
+      humidity: Number($("manualHum").value),
+      status: $("manualStatus").value,
+      latitude: location.lat,
+      longitude: location.lng,
+      city: location.name
+    };
+    
+    if (!devicePoints[deviceId]) devicePoints[deviceId] = [];
+    devicePoints[deviceId].unshift(point);
+    
+    if (!devices.includes(deviceId)) {
+      devices.push(deviceId);
+      devices.sort();
+      saveDevices();
+    }
+    
+    if (deviceId === selectedDevice) updateDevicePage();
+    updateHomePage();
+    updateAnalyticsCharts();
+    showToast("Telemetry added", "success");
+    closeDrawer();
+  };
+
+  $("generateBtn").onclick = function() {
+    if (!selectedDevice) return;
+    const newPoints = generateDeviceData(selectedDevice, 20);
+    devicePoints[selectedDevice] = [...newPoints, ...devicePoints[selectedDevice]].slice(0, 200);
+    updateDevicePage();
+    updateAnalyticsCharts();
+    showToast("20 points generated", "success");
+    closeDrawer();
+  };
+
+  $("downloadCsvBtn").onclick = function() {
+    const points = devicePoints[selectedDevice] || [];
+    if (points.length === 0) { showToast("No data to export", "error"); return; }
+    
+    const from = $("exportFrom").value ? new Date($("exportFrom").value).getTime() : 0;
+    const to = $("exportTo").value ? new Date($("exportTo").value).getTime() + 86400000 : Date.now();
+    
+    const filtered = points.filter(p => p.timestamp >= from && p.timestamp <= to);
+    if (filtered.length === 0) { showToast("No data in range", "error"); return; }
+    
+    const csv = [
+      "Timestamp,DateTime,Temperature(°C),Humidity(%),Status,Latitude,Longitude,City",
+      ...filtered.map(p => `${p.timestamp},${fmtDateTime(p.timestamp)},${p.temperature},${p.humidity},${p.status},${p.latitude},${p.longitude},${p.city}`)
+    ].join('\n');
+    
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${selectedDevice}_data_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("CSV downloaded", "success");
+    closeDrawer();
+  };
+
+  $("importCsvBtn").onclick = async function() {
+    const file = $("csvInput").files[0];
+    if (!file) { showToast("Select a CSV file", "error"); return; }
+    
+    const text = await file.text();
+    const lines = text.split('\n').slice(1);
+    let imported = 0;
+    
+    lines.forEach(line => {
+      if (!line.trim()) return;
+      try {
+        const [ts, dt, temp, hum, status, lat, lng, city] = line.split(',');
+        if (temp && hum) {
+          const point = {
+            timestamp: Number(ts) || Date.now(),
+            temperature: Number(temp),
+            humidity: Number(hum),
+            status: status || "OK",
+            latitude: Number(lat) || 13.0827,
+            longitude: Number(lng) || 80.2707,
+            city: city?.trim() || "Imported"
+          };
+          if (!devicePoints[selectedDevice]) devicePoints[selectedDevice] = [];
+          devicePoints[selectedDevice].unshift(point);
+          imported++;
+        }
+      } catch (e) {}
+    });
+    
+    if (imported > 0) {
+      updateDevicePage();
+      updateAnalyticsCharts();
+      showToast(`Imported ${imported} records`, "success");
+      $("csvStatus").textContent = `✅ ${imported} records imported`;
+    } else {
+      showToast("No valid records found", "error");
+    }
+  };
+
+  // Settings toggles
+  $("emailToggle").onclick = function() { this.classList.toggle('active'); showToast("Email alerts updated", "success"); };
+  $("smsToggle").onclick = function() { this.classList.toggle('active'); showToast("SMS alerts updated", "success"); };
+  $("pushToggle").onclick = function() { this.classList.toggle('active'); showToast("Push notifications updated", "success"); };
+
+  $("refreshInterval").onchange = function() {
+    const seconds = parseInt(this.value);
+    if (refreshInterval) clearInterval(refreshInterval);
+    refreshInterval = setInterval(() => {
+      devices.forEach(device => {
+        const newPoint = generateDeviceData(device, 1)[0];
+        if (devicePoints[device]) {
+          devicePoints[device].unshift(newPoint);
+          devicePoints[device] = devicePoints[device].slice(0, 200);
+        }
+      });
+      updateHomePage();
+      if (selectedDevice) updateDevicePage();
+      updateAnalyticsCharts();
+    }, seconds * 1000);
+    showToast(`Auto-refresh set to ${seconds} seconds`, "success");
+  };
+
+  $("defaultRange").onchange = function() {
+    currentMinutes = parseInt(this.value);
+    document.querySelectorAll('.pill').forEach(p => {
+      if (p.dataset.range == currentMinutes) {
+        p.classList.add('active');
+      } else {
+        p.classList.remove('active');
+      }
+    });
+    if (selectedDevice) {
+      const points = devicePoints[selectedDevice] || [];
+      const filteredPoints = points.slice(0, currentMinutes).sort((a, b) => a.timestamp - b.timestamp);
+      updateDeviceChart(filteredPoints);
+    }
+    showToast(`Default range set to ${currentMinutes} minutes`, "success");
+  };
+
+  $("mapCenter").onchange = function() {
+    const centers = {
+      chennai: [13.0827, 80.2707],
+      bangalore: [12.9716, 77.5946],
+      mumbai: [19.0760, 72.8777],
+      delhi: [28.6139, 77.2090]
+    };
+    const center = centers[this.value];
+    if (map && center) {
+      map.setView(center, 12);
+      showToast(`Map centered to ${this.options[this.selectedIndex].text}`, "success");
+    }
+  };
+
+  $("mapZoom").onchange = function() {
+    if (map) {
+      map.setZoom(parseInt(this.value));
+      showToast(`Zoom level set to ${this.value}`, "success");
+    }
+  };
+
+  $("openToolsBtn").onclick = openDrawer;
+  $("welcomeName").textContent = user.name;
+  $("operatorName").textContent = user.name;
+
+  // Auto-refresh
+  refreshInterval = setInterval(() => {
+    devices.forEach(device => {
+      const newPoint = generateDeviceData(device, 1)[0];
+      if (devicePoints[device]) {
+        devicePoints[device].unshift(newPoint);
+        devicePoints[device] = devicePoints[device].slice(0, 200);
+      }
+    });
+    updateHomePage();
+    if (selectedDevice) updateDevicePage();
+    updateAnalyticsCharts();
+  }, 60000);
+
+  // Modal background click handlers
+  $("viewModal").onclick = function(e) { if (e.target === this) closeViewModal(); };
+  $("editModal").onclick = function(e) { if (e.target === this) closeEditModal(); };
+  $("confirmModal").onclick = function(e) { if (e.target === this) closeConfirmModal(); };
+
+  // Initialize
+  initializeAllData();
+  showHomePage();
+
+  // Export function
+  window.exportCurrentData = function() {
+    const points = devicePoints[selectedDevice] || [];
+    if (points.length === 0) { showToast("No data to export", "error"); return; }
+    
+    const csv = [
+      "Timestamp,DateTime,Temperature(°C),Humidity(%),Status,Latitude,Longitude,City",
+      ...points.slice(0, 50).map(p => `${p.timestamp},${fmtDateTime(p.timestamp)},${p.temperature},${p.humidity},${p.status},${p.latitude},${p.longitude},${p.city}`)
+    ].join('\n');
+    
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${selectedDevice}_export_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Data exported", "success");
+  };
+</script>
+</body>
+</html>

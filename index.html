@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>IoT Portal - Home</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: Arial, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:#fff;
+
+      background:
+        linear-gradient(90deg, rgba(3,7,18,0.90), rgba(3,7,18,0.50)),
+        url("Background.jpg");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      padding: 22px;
+    }
+
+    .wrap{
+      width: min(1050px, 96vw);
+      display:grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 18px;
+    }
+
+    .panel{
+      border-radius:18px;
+      border:1px solid rgba(34,49,79,0.9);
+      background: rgba(10,16,32,0.75);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 22px 60px rgba(0,0,0,0.55);
+      overflow:hidden;
+    }
+
+    .left{
+      padding: 26px;
+      position: relative;
+    }
+
+    .chip{
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(34,49,79,0.9);
+      background: rgba(2,6,23,0.55);
+      color:#bcd0ff;
+      font-size: 12px;
+    }
+
+    h1{
+      margin: 14px 0 10px;
+      font-size: 34px;
+      font-weight: 900;
+      letter-spacing: 0.2px;
+    }
+
+    .desc{
+      margin:0;
+      color:#c7d2fe;
+      line-height: 1.6;
+      font-size: 14px;
+      max-width: 72ch;
+    }
+
+    .grid{
+      margin-top: 16px;
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .card{
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(34,49,79,0.9);
+      background: rgba(2,6,23,0.55);
+      min-height: 118px;
+    }
+
+    .card h3{
+      margin:0 0 6px;
+      font-size: 14px;
+      font-weight: 800;
+      color:#e5e7eb;
+    }
+
+    .card p{
+      margin:0;
+      font-size: 12.5px;
+      color:#9aa7c0;
+      line-height: 1.5;
+    }
+
+    .footerline{
+      margin-top: 16px;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      color:#9aa7c0;
+      font-size: 12px;
+    }
+
+    .tag{
+      padding: 6px 10px;
+      border-radius: 999px;
+      border:1px solid rgba(34,49,79,0.9);
+      background: rgba(2,6,23,0.55);
+      font-size: 12px;
+      color:#c7d2fe;
+    }
+
+    .right{
+      padding: 22px;
+      display:flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+      background: rgba(10,16,32,0.88);
+    }
+
+    .btn{
+      width:100%;
+      padding: 14px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(34,49,79,0.9);
+      background: rgba(2,6,23,0.55);
+      color:#fff;
+      font-weight: 900;
+      cursor:pointer;
+      font-size: 14px;
+      transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+    .btn:hover{ transform: translateY(-1px); border-color: rgba(96,165,250,0.9); }
+    .btn.primary{
+      background: #22c55e;
+      border-color: rgba(34,197,94,0.95);
+      color:#071018;
+    }
+    .btn.primary:hover{ border-color: rgba(34,197,94,0.95); }
+
+    .small{
+      margin-top: 6px;
+      color:#9aa7c0;
+      font-size: 12px;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    a{ color:#60a5fa; text-decoration:none; }
+    a:hover{ text-decoration: underline; }
+
+    @media (max-width: 900px){
+      .wrap{ grid-template-columns: 1fr; }
+      .grid{ grid-template-columns: 1fr; }
+      h1{ font-size: 28px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+
+    <!-- LEFT CONTENT -->
+    <div class="panel left">
+      <div class="chip">SRM Technologies • IoT / Mobility / Embedded</div>
+
+      <h1>IoT Device Portal</h1>
+
+      <p class="desc">
+        A simple portal to visualize device telemetry and monitor real-time signals.
+        Built for connected solutions where IoT data, cloud services, and dashboards come together.
+      </p>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Mobility & Connected Systems</h3>
+          <p>
+            Connected vehicle concepts, real-time telemetry, and cloud integration
+            for smarter mobility platforms.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>Product Engineering</h3>
+          <p>
+            Embedded + electronics + rapid prototyping support for building and validating
+            IoT hardware and edge solutions.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>Digital Transformation</h3>
+          <p>
+            API + cloud + dashboards for operational visibility, analytics, and automation
+            across connected ecosystems.
+          </p>
+        </div>
+      </div>
+
+      <div class="footerline">
+        <span class="tag">AWS IoT Core</span>
+        <span class="tag">API Gateway + Lambda</span>
+        <span class="tag">DynamoDB Telemetry</span>
+        <span class="tag">Dashboard UI</span>
+      </div>
+    </div>
+
+    <!-- RIGHT ACTIONS -->
+    <div class="panel right">
+      <button class="btn primary" onclick="location.href='login.html'">Login</button>
+      <button class="btn" onclick="location.href='signup.html'">Create account</button>
+      <button class="btn" onclick="openCompany()">SRMTech Website</button>
+
+      <div class="small">
+        Tip: Use <b>Login</b> to access dashboard. <br/>
+        Need help? Open your company site anytime.
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function openCompany(){
+      window.open("https://www.srmtech.com/", "_blank");
+    }
+  </script>
+</body>
+</html>

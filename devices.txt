@@ -1,0 +1,14 @@
+device-001
+device-002
+device-003
+device-004
+device-005
+device-006
+device-007
+device-008
+simulator
+ESP32
+sensor
+Radar
+Lidar
+

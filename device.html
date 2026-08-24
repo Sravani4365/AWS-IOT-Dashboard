@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Device Details</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { font-family: system-ui; background:#020617; color:#e5e7eb; margin:0; padding:20px; }
+    table { border-collapse:collapse; width:100%; font-size:12px; }
+    th,td { border-bottom:1px solid #111827; padding:6px 8px; }
+    th { text-align:left; color:#9ca3af; }
+  </style>
+</head>
+<body>
+  <h1 id="title">Device</h1>
+  <div id="info">Loading…</div>
+  <table>
+    <thead>
+      <tr><th>Time</th><th>Temp (°C)</th><th>Hum (%)</th><th>Status</th></tr>
+    </thead>
+    <tbody id="body"></tbody>
+  </table>
+  <script>
+    const API_BASE = "https://oyejqsy6l6.execute-api.ap-south-1.amazonaws.com/prod";
+    const params = new URLSearchParams(location.search);
+    const deviceId = params.get("deviceId");
+    document.getElementById("title").textContent = "Device: " + (deviceId||"");
+
+    async function load() {
+      if (!deviceId) return;
+      const res = await fetch(`${API_BASE}/devices?deviceId=${encodeURIComponent(deviceId)}&minutes=60`);
+      const data = await res.json();
+      const tbody = document.getElementById("body");
+      tbody.innerHTML = "";
+      data.forEach(p => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${new Date(p.timestamp).toLocaleTimeString()}</td>
+          <td>${p.temperature.toFixed(1)}</td>
+          <td>${p.humidity.toFixed(1)}</td>
+          <td>${p.status}</td>`;
+        tbody.appendChild(tr);
+      });
+      document.getElementById("info").textContent =
+        `Showing last ${data.length} records (last 60 minutes).`;
+    }
+    load();
+  </script>
+</body>
+</html>

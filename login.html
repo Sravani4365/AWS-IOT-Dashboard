@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Login - SRM IoT Portal</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root{
+      --blue1:#0b3fbf;
+      --blue2:#1aa1ff;
+      --ink:#0b1220;
+      --muted:#6b7280;
+      --line:#e5e7eb;
+      --cardW: 900px;
+      --cardH: 540px;
+      --radius: 14px;
+    }
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: Arial, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overflow:hidden;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:var(--ink);
+      background: radial-gradient(1100px 520px at 30% 25%, rgba(255,255,255,0.10), transparent 60%),
+                  linear-gradient(135deg, #0a2f9f 0%, #0b58cf 55%, #06307f 100%);
+      position:relative;
+    }
+    body::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background-image: radial-gradient(rgba(255,255,255,0.10) 1px, transparent 1px);
+      background-size: 18px 18px;
+      opacity:.25;
+      pointer-events:none;
+    }
+
+    .card{
+      width: min(var(--cardW), 92vw);
+      height: min(var(--cardH), 90vh);
+      background:#fff;
+      border-radius: var(--radius);
+      overflow:hidden;
+      box-shadow: 0 30px 90px rgba(10, 35, 120, 0.25);
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      position:relative;
+      z-index:1;
+    }
+
+    .left, .right{
+      padding: 34px 38px;
+      height:100%;
+    }
+    .right{ border-left:1px solid #eef2ff; }
+
+    /* LEFT PANEL */
+    .brandWrap{
+      height:100%;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      gap: 10px;
+    }
+    .logo{
+      width: 200px;
+      max-width: 92%;
+      height:auto;
+      display:block;
+      margin: 0;
+    }
+    /* fallback when no logo image */
+    .logoFallback{
+      width:90px;height:90px;border-radius:50%;
+      background:linear-gradient(135deg,#0b3fbf,#1aa1ff);
+      display:flex;align-items:center;justify-content:center;
+      font-size:32px;font-weight:900;color:#fff;
+      margin:0 auto;
+    }
+    .brandTitle{
+      margin:0;
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: .2px;
+      color: var(--blue1);
+    }
+    .brandSub{
+      margin:0;
+      max-width: 320px;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 13px;
+    }
+
+    /* RIGHT PANEL */
+    .topRow{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom: 10px;
+    }
+    .h1{
+      margin:0;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: .2px;
+    }
+    .sub{ margin-top:6px; color: var(--muted); font-size: 13px; }
+    .homeBtn{
+      border:1px solid #c7d2fe;
+      background:#fff;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 800;
+      cursor:pointer;
+      color:#111827;
+      font-size:12px;
+    }
+    .homeBtn:hover{ background:#f8fafc; }
+
+    label{
+      display:block;
+      margin-top: 14px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 800;
+      color:#111827;
+    }
+
+    .field{ position:relative; }
+    .input{
+      width:100%;
+      height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0 44px 0 44px;
+      outline:none;
+      font-size: 14px;
+      background:#fff;
+    }
+    .input:focus{
+      border-color:#93c5fd;
+      box-shadow: 0 0 0 4px rgba(59,130,246,0.12);
+    }
+    .iconLeft{
+      position:absolute;left:14px;top:50%;transform:translateY(-50%);
+      width:18px;height:18px;opacity:.7;pointer-events:none;
+    }
+    .iconBtn{
+      position:absolute;right:12px;top:50%;transform:translateY(-50%);
+      width:34px;height:34px;border:none;background:transparent;
+      border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:.8;
+    }
+    .iconBtn:hover{ background:#f3f4f6; opacity:1; }
+
+    .row2{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:10px;margin-top: 10px;font-size: 12.5px;color:#111827;
+    }
+    .remember{ display:flex;align-items:center;gap:8px;user-select:none; }
+    .remember input{ width:14px;height:14px; }
+
+    .link{ color:#2563eb;text-decoration:none;font-weight:700;font-size:12.5px; }
+    .link:hover{ text-decoration:underline; }
+
+    .btnPrimary{
+      margin-top: 12px;width:100%;height: 46px;border:none;border-radius: 12px;
+      cursor:pointer;font-weight: 900;color:#fff;font-size:14px;
+      background: linear-gradient(90deg, var(--blue1), var(--blue2));
+      box-shadow: 0 12px 24px rgba(37,99,235,0.22);
+    }
+    .btnPrimary:hover{ filter:brightness(0.97); }
+
+    .sep{ margin: 14px 0 8px;height:1px;background: #eef2ff;border:none; }
+
+    .centerNote{ text-align:center;color: var(--muted);font-size: 12.5px;margin: 6px 0 8px; }
+
+    .btnSecondary{
+      width:100%;height: 44px;border:none;border-radius: 12px;cursor:pointer;
+      font-weight: 900;color:#fff;font-size:13px;
+      background: linear-gradient(90deg, #0b3fbf, #0b79e6);
+      box-shadow: 0 12px 24px rgba(37,99,235,0.18);
+    }
+
+    .bottomLink{
+      display:block;text-align:center;margin-top: 8px;font-weight: 800;
+      color:#2563eb;text-decoration:none;font-size: 13px;
+    }
+    .bottomLink:hover{ text-decoration:underline; }
+
+    .err{
+      margin-top: 8px;min-height: 18px;
+      color:#dc2626;font-size: 13px;font-weight: 700;
+    }
+
+    /* Modal */
+    .modal{
+      position:fixed;inset:0;background: rgba(0,0,0,0.35);
+      display:none;align-items:center;justify-content:center;z-index: 999;
+    }
+    .modal.show{ display:flex; }
+    .modalBox{
+      width:min(420px, 92vw);background:#fff;border-radius: 14px;
+      padding: 18px 18px 14px;box-shadow: 0 30px 90px rgba(0,0,0,0.35);
+    }
+    .modalTitle{ margin:0; font-size:16px; font-weight:900; }
+    .modalText{ margin:8px 0 14px; color:#374151; font-size:13px; line-height:1.4; }
+    .modalActions{ display:flex; gap:10px; justify-content:flex-end; }
+    .mBtn{ border:none;border-radius: 10px;padding: 10px 12px;font-weight: 900;cursor:pointer; }
+    .mBtn.primary{ background: linear-gradient(90deg, var(--blue1), var(--blue2)); color:#fff; }
+    .mBtn.ghost{ background:#f3f4f6; color:#111827; }
+
+    @media (max-width: 860px){
+      body{ overflow:auto; }
+      .card{ height:auto;overflow:visible;grid-template-columns: 1fr;width: min(560px, 92vw); }
+      .right{ border-left:none; border-top:1px solid #eef2ff; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <!-- LEFT -->
+    <div class="left">
+      <div class="brandWrap">
+        <img class="logo" src="your-logo.png" alt="SRM IoT Logo"
+             onerror="this.style.display='none';document.getElementById('logoFB').style.display='flex'"/>
+        <div class="logoFallback" id="logoFB" style="display:none">IoT</div>
+
+        <h2 class="brandTitle">SRM IoT Portal</h2>
+        <p class="brandSub">
+          Secure access to monitor IoT telemetry and manage devices using a modern dashboard experience.
+        </p>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right">
+      <div class="topRow">
+        <div>
+          <div class="h1">Login</div>
+          <div class="sub">Enter your credentials to continue</div>
+        </div>
+        <button class="homeBtn" onclick="location.href='index.html'">Home</button>
+      </div>
+
+      <label>Email address</label>
+      <div class="field">
+        <svg class="iconLeft" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-11Z" stroke="#111827" stroke-width="1.6"/>
+          <path d="m5.5 7.5 6.1 4.3c.25.18.59.18.84 0l6.06-4.3" stroke="#111827" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <input id="email" class="input" type="email" placeholder="name@company.com" autocomplete="username" />
+      </div>
+
+      <label>Password</label>
+      <div class="field">
+        <svg class="iconLeft" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M7.5 10.5V8.7A4.5 4.5 0 0 1 12 4.2a4.5 4.5 0 0 1 4.5 4.5v1.8" stroke="#111827" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M7.2 10.5h9.6A2.2 2.2 0 0 1 19 12.7v5.2A2.2 2.2 0 0 1 16.8 20H7.2A2.2 2.2 0 0 1 5 17.9v-5.2A2.2 2.2 0 0 1 7.2 10.5Z" stroke="#111827" stroke-width="1.6"/>
+        </svg>
+        <input id="password" class="input" type="password" placeholder="••••••••" autocomplete="current-password" />
+        <button class="iconBtn" type="button" onclick="togglePwd()" aria-label="Show/Hide password">
+          <svg id="eyeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z" stroke="#111827" stroke-width="1.6"/>
+            <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" stroke="#111827" stroke-width="1.6"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="row2">
+        <label class="remember" style="margin:0;font-weight:700;color:#111827;">
+          <input id="remember" type="checkbox" />
+          Remember me
+        </label>
+        <a class="link" href="#" onclick="forgotPwd();return false;">Forgot password?</a>
+      </div>
+
+      <button class="btnPrimary" onclick="doLogin()">Login</button>
+      <div class="err" id="err"></div>
+
+      <hr class="sep" />
+      <div class="centerNote">Not a member yet?</div>
+      <button class="btnSecondary" onclick="location.href='signup.html'">Sign up</button>
+
+      <a class="bottomLink" href="#" onclick="goDashboard();return false;">Go dashboard</a>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal" id="modal">
+    <div class="modalBox">
+      <h3 class="modalTitle">Login required</h3>
+      <div class="modalText">Please login first to open the dashboard.</div>
+      <div class="modalActions">
+        <button class="mBtn ghost" onclick="closeModal()">Cancel</button>
+        <button class="mBtn primary" onclick="closeModal();document.getElementById('email').focus();">Login now</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    // Simple auth functions if auth.js doesn't exist
+    function getCurrentUser() {
+      try {
+        return JSON.parse(localStorage.getItem('currentUser'));
+      } catch {
+        return null;
+      }
+    }
+
+    function login(email, password) {
+      // Simple mock login - in real app, this would validate against server
+      if (email && password) {
+        const user = { email: email, name: email.split('@')[0] };
+        localStorage.setItem('currentUser', JSON.stringify(user));
+        return true;
+      }
+      throw new Error('Invalid credentials');
+    }
+
+    // If already logged in, go to dashboard
+    try {
+      var existing = getCurrentUser();
+      if (existing && existing.email) {
+        location.href = "dashboard.html";
+      }
+    } catch(e) {}
+
+    function togglePwd() {
+      var p = document.getElementById("password");
+      p.type = (p.type === "password") ? "text" : "password";
+    }
+
+    function forgotPwd() {
+      alert("Please contact your admin to reset your password.");
+    }
+
+    function openModal()  { document.getElementById("modal").classList.add("show");    }
+    function closeModal() { document.getElementById("modal").classList.remove("show"); }
+
+    function goDashboard() {
+      try {
+        var u = getCurrentUser();
+        if (!u || !u.email) { openModal(); return; }
+        location.href = "dashboard.html";
+      } catch(e) { openModal(); }
+    }
+
+    function doLogin() {
+      var email = document.getElementById("email").value.trim();
+      var pass  = document.getElementById("password").value;
+      var err   = document.getElementById("err");
+      err.textContent = "";
+
+      if (!email || !pass) {
+        err.textContent = "Please enter email and password.";
+        return;
+      }
+
+      try {
+        login(email, pass);
+        location.href = "dashboard.html";
+      } catch(e) {
+        err.textContent = e.message || "Login failed. Try again.";
+      }
+    }
+
+    document.addEventListener("keydown", function(e) {
+      if (e.key === "Enter")  doLogin();
+      if (e.key === "Escape") closeModal();
+    });
+  </script>
+</body>
+</html>

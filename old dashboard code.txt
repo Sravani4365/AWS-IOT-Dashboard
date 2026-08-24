@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>IoT Device Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Login helper -->
+  <script src="auth.js"></script>
+
+  <style>
+    :root{
+      /* Light theme */
+      --page-bg-1:#eef6ff;
+      --page-bg-2:#f7fbff;
+      --card:#ffffff;
+      --card2:#fbfdff;
+      --border:#e6eef8;
+      --text:#0f172a;
+      --muted:#5b6b84;
+
+      /* SRM-ish accents */
+      --blue:#0ea5e9;
+      --blue2:#2563eb;
+      --green:#22c55e;
+      --green2:#16a34a;
+      --red:#ef4444;
+      --amber:#f59e0b;
+
+      --shadow: 0 18px 50px rgba(2, 6, 23, 0.10);
+      --shadow2: 0 12px 30px rgba(2, 6, 23, 0.08);
+      --radius:18px;
+    }
+
+    *{ box-sizing:border-box; }
+    html, body{ height:100%; }
+    body{
+      margin:0;
+      font-family: Arial, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color:var(--text);
+      display:flex;
+      min-height:100vh;
+
+      /* Clean light background */
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(14,165,233,0.18), transparent 60%),
+        radial-gradient(1000px 650px at 90% 80%, rgba(34,197,94,0.14), transparent 60%),
+        linear-gradient(180deg, var(--page-bg-1), var(--page-bg-2));
+    }
+
+    /* Sidebar */
+    .sidebar{
+      width:320px;
+      padding:16px;
+      border-right:1px solid var(--border);
+      background:rgba(255,255,255,0.70);
+      backdrop-filter: blur(10px);
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+    }
+
+    .brand{
+      padding:14px;
+      border-radius:var(--radius);
+      border:1px solid var(--border);
+      background:linear-gradient(180deg, #ffffff, #f7fbff);
+      box-shadow: var(--shadow2);
+    }
+    .brand h1{ margin:0; font-size:18px; font-weight:900; letter-spacing:.2px; }
+    .brand .sub{ margin-top:6px; color:var(--muted); font-size:12px; line-height:1.35; }
+
+    .card{
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      background:var(--card);
+      box-shadow: var(--shadow2);
+      padding:12px;
+    }
+    .card h2{
+      margin:0 0 8px;
+      font-size:13px;
+      font-weight:900;
+      color:#0b2545;
+      letter-spacing:.2px;
+    }
+
+    label{ display:block; font-size:11px; color:var(--muted); margin:8px 0 4px; }
+
+    input, select{
+      width:100%;
+      padding:10px 12px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background:#ffffff;
+      color:var(--text);
+      outline:none;
+      font-size:12px;
+      box-shadow: 0 6px 18px rgba(2,6,23,0.04);
+    }
+    input:focus, select:focus{
+      border-color: rgba(14,165,233,0.8);
+      box-shadow: 0 0 0 4px rgba(14,165,233,0.12);
+    }
+
+    button{
+      border:none;
+      cursor:pointer;
+      font-weight:900;
+      border-radius:999px;
+      padding:10px 12px;
+      font-size:12px;
+      transition: transform .05s ease, filter .15s ease;
+    }
+    button:active{ transform: translateY(1px); }
+
+    .btn-blue{
+      background: linear-gradient(90deg, var(--blue2), var(--blue));
+      color:#fff;
+      box-shadow: 0 14px 24px rgba(37,99,235,0.20);
+    }
+    .btn-green{
+      background: linear-gradient(90deg, var(--green), var(--green2));
+      color:#06230f;
+      box-shadow: 0 14px 24px rgba(34,197,94,0.18);
+    }
+    .btn-ghost{
+      background:#ffffff;
+      border:1px solid var(--border);
+      color:var(--text);
+      box-shadow: 0 10px 20px rgba(2,6,23,0.06);
+    }
+    .btn-danger{
+      background: linear-gradient(90deg, #ef4444, #dc2626);
+      color:#fff;
+      box-shadow: 0 14px 24px rgba(239,68,68,0.16);
+    }
+
+    .row{ display:flex; gap:8px; align-items:center; }
+    .muted{ color:var(--muted); font-size:11px; margin-top:6px; line-height:1.35; }
+
+    /* Devices list */
+    .device-pill{
+      width:100%;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:10px 12px;
+      margin:6px 0 0;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background:#ffffff;
+      color:var(--text);
+      cursor:pointer;
+      box-shadow: 0 10px 20px rgba(2,6,23,0.05);
+    }
+    .device-pill:hover{ filter: brightness(0.99); }
+    .device-pill.active{
+      border-color: rgba(14,165,233,0.55);
+      background: rgba(14,165,233,0.08);
+    }
+    .dot{
+      width:8px; height:8px; border-radius:999px;
+      background:#94a3b8;
+    }
+    .device-pill.active .dot{
+      background: var(--green);
+      box-shadow: 0 0 10px rgba(34,197,94,0.65);
+    }
+
+    /* Main */
+    .main{
+      flex:1;
+      padding:16px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      min-width: 0;
+    }
+
+    .topbar{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      padding:12px 14px;
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      background: rgba(255,255,255,0.75);
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow2);
+    }
+    .topbar h1{ margin:0; font-size:22px; font-weight:1000; letter-spacing:.2px; }
+    .topbar .rightbox{ display:flex; align-items:center; gap:10px; }
+
+    .live{
+      display:inline-flex; align-items:center; gap:6px;
+      padding:5px 10px; border-radius:999px;
+      background: rgba(34,197,94,0.12);
+      border:1px solid rgba(34,197,94,0.35);
+      color:#0f5132;
+      font-size:12px; font-weight:900;
+    }
+    .live .ldot{
+      width:8px; height:8px; border-radius:999px;
+      background:var(--green);
+      box-shadow:0 0 12px rgba(34,197,94,0.55);
+    }
+
+    .gear{
+      width:36px; height:36px; border-radius:999px;
+      border:1px solid var(--border);
+      background:#ffffff;
+      color:#334155;
+      display:flex; align-items:center; justify-content:center;
+      cursor:pointer;
+      font-size:16px;
+      box-shadow: 0 10px 20px rgba(2,6,23,0.06);
+    }
+    .gear:hover{ filter: brightness(0.99); }
+
+    .grid2{
+      display:grid;
+      grid-template-columns: 2.2fr 1.4fr;
+      gap:14px;
+      min-width: 0;
+    }
+
+    .metrics{
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-top:10px;
+    }
+    .metric{
+      min-width:160px;
+      flex:1;
+      padding:12px 12px;
+      border-radius:16px;
+      border:1px solid var(--border);
+      background:linear-gradient(180deg, #ffffff, #fbfdff);
+      box-shadow: 0 12px 24px rgba(2,6,23,0.06);
+    }
+    .metric .k{ font-size:11px; color:var(--muted); font-weight:900; }
+    .metric .v{ font-size:28px; font-weight:1000; margin-top:4px; letter-spacing:.2px; }
+    .metric .s{ font-size:11px; color:var(--muted); margin-top:2px; }
+
+    .statusBadge{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px;
+      border-radius:999px;
+      font-weight:1000;
+      font-size:12px;
+      border:1px solid var(--border);
+      background:#ffffff;
+      box-shadow: 0 10px 20px rgba(2,6,23,0.06);
+    }
+    .statusBadge.ok{
+      border-color: rgba(34,197,94,0.45);
+      background: rgba(34,197,94,0.10);
+      color:#0f5132;
+    }
+    .statusBadge.warn{
+      border-color: rgba(245,158,11,0.45);
+      background: rgba(245,158,11,0.10);
+      color:#7c4a02;
+    }
+    .statusBadge.bad{
+      border-color: rgba(239,68,68,0.40);
+      background: rgba(239,68,68,0.08);
+      color:#7f1d1d;
+    }
+    .statusDot{ width:9px; height:9px; border-radius:999px; background:currentColor; }
+
+    .pillbar{ display:flex; gap:8px; flex-wrap:wrap; }
+    .pillbtn{
+      padding:7px 10px;
+      border-radius:999px;
+      background:#ffffff;
+      border:1px solid var(--border);
+      color:var(--text);
+      cursor:pointer;
+      font-weight:1000;
+      font-size:11px;
+      box-shadow: 0 10px 20px rgba(2,6,23,0.06);
+    }
+    .pillbtn.active{
+      border-color: rgba(34,197,94,0.55);
+      background: rgba(34,197,94,0.10);
+      color:#0f5132;
+    }
+
+    table{ width:100%; border-collapse:collapse; font-size:12px; }
+    th,td{
+      padding:8px 10px;
+      border-bottom:1px solid var(--border);
+      text-align:left;
+      white-space:nowrap;
+    }
+    th{ color:var(--muted); font-weight:1000; font-size:11px; }
+    tr.alert td{ background:rgba(239,68,68,0.06); }
+
+    .delbtn{
+      background: rgba(239,68,68,0.10);
+      border:1px solid rgba(239,68,68,0.30);
+      color:#7f1d1d;
+      padding:6px 10px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:1000;
+    }
+
+    /* Tools Drawer (right) */
+    .overlay{
+      position:fixed; inset:0;
+      background: rgba(2,6,23,0.20);
+      display:none;
+      z-index:80;
+    }
+    .overlay.show{ display:block; }
+
+    .drawer{
+      position:fixed;
+      top:14px; right:14px;
+      width:380px;
+      max-height: calc(100vh - 28px);
+      overflow:auto;
+      padding:14px;
+      border-radius:18px;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+      display:none;
+      z-index:90;
+    }
+    .drawer.show{ display:block; }
+
+    .drawerTop{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px;
+      margin-bottom:8px;
+    }
+    .drawer h3{ margin:0; font-size:14px; font-weight:1000; }
+    .xbtn{
+      width:34px; height:34px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background:#ffffff;
+      cursor:pointer;
+      font-weight:1000;
+      box-shadow: 0 10px 20px rgba(2,6,23,0.06);
+    }
+
+    .hr{ border:none; border-top:1px solid var(--border); margin:12px 0; }
+
+    /* Toast */
+    .toast{
+      position:fixed;
+      bottom:18px;
+      left:50%;
+      transform: translateX(-50%);
+      background: rgba(255,255,255,0.92);
+      border:1px solid var(--border);
+      border-radius:999px;
+      padding:10px 14px;
+      box-shadow: var(--shadow2);
+      display:none;
+      z-index:120;
+      font-size:12px;
+      color:var(--text);
+      max-width: 92vw;
+    }
+    .toast.show{ display:block; }
+
+    .toast b{ font-weight:1000; }
+    .toast.ok{ border-color: rgba(34,197,94,0.35); }
+    .toast.bad{ border-color: rgba(239,68,68,0.30); }
+
+    @media (max-width: 1024px){
+      .sidebar{ width:280px; }
+      .grid2{ grid-template-columns: 1fr; }
+    }
+    @media (max-width: 820px){
+      body{ flex-direction:column; }
+      .sidebar{
+        width:100%;
+        border-right:none;
+        border-bottom:1px solid var(--border);
+      }
+      .main{ width:100%; }
+      .drawer{ width: min(92vw, 420px); }
+    }
+  </style>
+</head>
+
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>IoT Device Dashboard</h1>
+      <div class="sub">Monitor real-time & historical telemetry with alerts, charts and exports.</div>
+    </div>
+
+    <div class="card">
+      <h2>Operator</h2>
+      <label>Your name</label>
+      <input id="operatorName" placeholder="e.g. Jaya" />
+      <button class="btn-green" style="margin-top:10px;width:100%" id="saveOperatorBtn">Save name</button>
+      <button class="btn-ghost" style="margin-top:8px;width:100%" id="logoutBtn">Logout</button>
+    </div>
+
+    <div class="card">
+      <h2>Devices</h2>
+      <div id="deviceList"></div>
+
+      <label style="margin-top:10px;">Add / rename device</label>
+      <input id="newDeviceInput" placeholder="e.g. device-007" />
+
+      <div class="row" style="margin-top:10px;">
+        <button class="btn-blue" style="flex:1" id="addDeviceBtn">Add</button>
+        <button class="btn-ghost" style="flex:1" id="renameDeviceBtn">Rename</button>
+      </div>
+
+      <button class="btn-danger" id="deleteDeviceBtn" style="margin-top:10px;width:100%">
+        Remove selected (UI only)
+      </button>
+      <div class="muted">This removes only the device button from UI (AWS data stays).</div>
+    </div>
+
+    <div class="card">
+      <h2>Export CSV</h2>
+      <div class="muted" style="margin-top:0">Download telemetry for selected device.</div>
+      <label>From date</label>
+      <input type="date" id="exportFrom" />
+      <label>To date</label>
+      <input type="date" id="exportTo" />
+      <button class="btn-ghost" style="margin-top:10px;width:100%" id="downloadCsvBtn">Download CSV</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1>Latest Telemetry</h1>
+        <div class="muted" id="selectedDeviceLabel">Selected device: —</div>
+      </div>
+      <div class="rightbox">
+        <span class="live"><span class="ldot"></span>Live</span>
+        <span class="muted" id="topOperatorLabel">Operator: —</span>
+        <div class="gear" id="toolsToggle" title="Tools">⚙</div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <section class="card" style="min-width:0">
+        <div class="row" style="justify-content:space-between">
+          <div><span class="muted">Device:</span> <b id="latestDeviceId">—</b></div>
+          <div id="statusBadge" class="statusBadge bad">
+            <span class="statusDot"></span><span>No data</span>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <div class="k">TEMPERATURE</div>
+            <div class="v"><span id="latestTemp">—</span> <span style="font-size:14px;color:var(--muted)">°C</span></div>
+            <div class="s" id="tempSub">Last updated: —</div>
+          </div>
+          <div class="metric">
+            <div class="k">HUMIDITY</div>
+            <div class="v"><span id="latestHum">—</span> <span style="font-size:14px;color:var(--muted)">%</span></div>
+            <div class="s" id="humSub">Last updated: —</div>
+          </div>
+          <div class="metric">
+            <div class="k">STATUS</div>
+            <div class="v" style="font-size:22px" id="latestStatusText">—</div>
+            <div class="s" id="lastUpdatedText">Last updated: —</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" style="min-width:0">
+        <h2>Summary & Alerts</h2>
+        <div class="muted">
+          Alert rule: temperature &gt; 28°C OR humidity &gt; 70% OR status != "OK"
+        </div>
+        <ul id="alertsList" style="margin:10px 0 0;padding-left:16px;font-size:12px;color:#334155;">
+          <li class="muted">No alerts in the current range.</li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="card" style="min-width:0">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <h2 style="margin:0;font-size:14px;">Recent Telemetry</h2>
+        <div class="row">
+          <div class="pillbar">
+            <button class="pillbtn active" data-range="1">Last 1 min</button>
+            <button class="pillbtn" data-range="5">Last 5 min</button>
+            <button class="pillbtn" data-range="30">Last 30 min</button>
+          </div>
+          <button class="btn-ghost" id="refreshBtn">Refresh</button>
+        </div>
+      </div>
+
+      <div class="row" style="gap:14px;align-items:flex-start;margin-top:10px;flex-wrap:wrap">
+        <div style="flex:2;min-width:320px;min-height:240px;">
+          <canvas id="telemetryChart" height="140"></canvas>
+        </div>
+
+        <div style="flex:3;min-width:360px;max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:16px;background:#fff;box-shadow:0 12px 24px rgba(2,6,23,0.05)">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Temperature (°C)</th>
+                <th>Humidity (%)</th>
+                <th>Status</th>
+                <th>Delete</th>
+              </tr>
+            </thead>
+            <tbody id="telemetryTableBody">
+              <tr><td colspan="5">No device selected.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Overlay + Tools Drawer -->
+  <div class="overlay" id="overlay"></div>
+
+  <aside class="drawer" id="toolsDrawer" aria-hidden="true">
+    <div class="drawerTop">
+      <div>
+        <h3>Tools</h3>
+        <div class="muted">Manual add • Generate sample • CSV import</div>
+      </div>
+      <button class="xbtn" id="drawerCloseBtn" title="Close">✕</button>
+    </div>
+
+    <hr class="hr" />
+
+    <h3 style="font-size:13px;margin-top:0">Manual telemetry add</h3>
+    <label>Device ID</label>
+    <input id="manualDeviceId" placeholder="device-001" />
+    <label>Temperature</label>
+    <input id="manualTemp" type="number" step="0.1" />
+    <label>Humidity</label>
+    <input id="manualHum" type="number" step="0.1" />
+    <label>Status</label>
+    <select id="manualStatus">
+      <option value="OK">OK</option>
+      <option value="WARN">WARN</option>
+      <option value="ALERT">ALERT</option>
+    </select>
+    <label>Timestamp (optional ms/ISO)</label>
+    <input id="manualTs" placeholder="leave blank for now" />
+    <button class="btn-green" style="margin-top:10px;width:100%" id="manualAddBtn">Add telemetry</button>
+
+    <hr class="hr" />
+
+    <h3 style="font-size:13px;margin-top:0">Generate sample points</h3>
+    <div class="muted">Adds 20 records into AWS for selected device</div>
+    <button class="btn-ghost" style="margin-top:10px;width:100%" id="generateBtn">Generate 20 points</button>
+
+    <hr class="hr" />
+
+    <h3 style="font-size:13px;margin-top:0">CSV import (bulk)</h3>
+    <div class="muted" style="margin-top:0">
+      Expected header (any order ok): <br/>
+      <b>deviceId,timestamp,temperature,humidity,status</b><br/>
+      Timestamp can be <b>ms</b> OR <b>ISO datetime</b>.
+    </div>
+
+    <input type="file" id="csvInput" accept=".csv,text/csv" style="margin-top:10px;width:100%" />
+    <button class="btn-blue" id="importCsvBtn" style="margin-top:10px;width:100%">Import CSV</button>
+    <div class="muted" id="csvHint" style="margin-top:8px;">Choose a file then click Import.</div>
+  </aside>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+<script>
+  // ✅ IMPORTANT: your API base URL (keep as-is)
+  const API_BASE = "https://oyejqsy6l6.execute-api.ap-south-1.amazonaws.com/prod";
+
+  // ✅ login required
+  const user = getCurrentUser();
+  if (!user) location.href = "login.html";
+
+  // ---- state
+  let devices = JSON.parse(localStorage.getItem("devices") || '["device-001"]');
+  let selectedDevice = devices[0] || null;
+  let currentMinutes = 1;
+  let chart;
+  let selectedCsvFile = null;
+
+  function $(id){ return document.getElementById(id); }
+
+  // ---- UI helpers
+  function showToast(message, type="ok", ms=2800){
+    const t = $("toast");
+    t.className = "toast show " + (type === "bad" ? "bad" : "ok");
+    t.innerHTML = message;
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(()=> t.className = "toast", ms);
+  }
+
+  function naturalSort(a,b){
+    return a.localeCompare(b, undefined, { numeric:true, sensitivity:"base" });
+  }
+
+  function saveDevices(){
+    localStorage.setItem("devices", JSON.stringify(devices));
+  }
+
+  function fmtTime(ms){
+    return new Date(ms).toLocaleTimeString();
+  }
+
+  function loadOperator(){
+    const name = (user && user.name) ? user.name : (localStorage.getItem("operatorName") || "");
+    $("operatorName").value = name;
+    $("topOperatorLabel").textContent = "Operator: " + (name || "—");
+  }
+
+  function saveOperator(){
+    const name = $("operatorName").value.trim();
+    localStorage.setItem("operatorName", name);
+    $("topOperatorLabel").textContent = "Operator: " + (name || "—");
+    showToast("<b>Saved</b> operator name.", "ok");
+  }
+
+  function updateSelectedLabels(){
+    $("selectedDeviceLabel").textContent = "Selected device: " + (selectedDevice || "—");
+    $("latestDeviceId").textContent = selectedDevice || "—";
+    $("manualDeviceId").value = selectedDevice || "";
+  }
+
+  function setStatusBadge(status, hasData){
+    const b = $("statusBadge");
+    if(!hasData){
+      b.className = "statusBadge bad";
+      b.innerHTML = `<span class="statusDot"></span><span>No data</span>`;
+      return;
+    }
+    const s = (status || "OK").toUpperCase();
+    if(s === "OK"){
+      b.className = "statusBadge ok";
+      b.innerHTML = `<span class="statusDot"></span><span>OK</span>`;
+    } else if(s === "WARN"){
+      b.className = "statusBadge warn";
+      b.innerHTML = `<span class="statusDot"></span><span>WARN</span>`;
+    } else {
+      b.className = "statusBadge bad";
+      b.innerHTML = `<span class="statusDot"></span><span>${s}</span>`;
+    }
+  }
+
+  // ---- devices list
+  function renderDevices(){
+    const container = $("deviceList");
+    container.innerHTML = "";
+
+    // Sort devices naturally (device-2, device-10)
+    devices = [...new Set(devices)].sort(naturalSort);
+    saveDevices();
+
+    devices.forEach(id=>{
+      const btn = document.createElement("button");
+      btn.className = "device-pill" + (id === selectedDevice ? " active" : "");
+      btn.innerHTML = `
+        <span class="row" style="gap:8px;align-items:center;margin:0">
+          <span class="dot"></span><span style="font-weight:900">${id}</span>
+        </span>
+        <span style="color:var(--muted);font-weight:1000;">›</span>
+      `;
+      btn.onclick = ()=>{
+        selectedDevice = id;
+        renderDevices();
+        updateSelectedLabels();
+        fetchAndRender();
+        // Keep your existing behavior:
+        window.open("device.html?deviceId=" + encodeURIComponent(id), "_blank");
+      };
+      container.appendChild(btn);
+    });
+  }
+
+  // ---- API
+  async function fetchTelemetry(deviceId, minutes){
+    const url = `${API_BASE}/devices?deviceId=${encodeURIComponent(deviceId)}&minutes=${minutes}`;
+    const res = await fetch(url);
+    if(!res.ok){
+      const txt = await res.text().catch(()=> "");
+      throw new Error(`Fetch failed: HTTP ${res.status} ${txt}`);
+    }
+    return res.json();
+  }
+
+  async function postTelemetry(records){
+    const res = await fetch(`${API_BASE}/devices`,{
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify(records)
+    });
+
+    if(!res.ok){
+      const txt = await res.text().catch(()=> "");
+      throw new Error(`POST failed: HTTP ${res.status} ${txt}`);
+    }
+    return res;
+  }
+
+  // ---- chart
+  function ensureChart(){
+    const ctx = $("telemetryChart").getContext("2d");
+    if(chart) return;
+
+    chart = new Chart(ctx, {
+      type:"line",
+      data:{
+        labels:[],
+        datasets:[
+          { label:"Temperature (°C)", data:[], tension:0.3 },
+          { label:"Humidity (%)", data:[], tension:0.3 },
+        ]
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{
+          legend:{ display:true }
+        }
+      }
+    });
+  }
+
+  function isAlertPoint(p){
+    return (String(p.status || "").toUpperCase() !== "OK")
+      || (Number(p.temperature) > 28)
+      || (Number(p.humidity) > 70);
+  }
+
+  function renderTableAndAlerts(points){
+    const tbody = $("telemetryTableBody");
+    const alertsUl = $("alertsList");
+
+    tbody.innerHTML = "";
+    alertsUl.innerHTML = "";
+
+    if(!points.length){
+      tbody.innerHTML = `<tr><td colspan="5">No records in last ${currentMinutes} minute(s).</td></tr>`;
+      alertsUl.innerHTML = `<li class="muted">No alerts in the current range.</li>`;
+      setStatusBadge("NO_DATA", false);
+      $("latestTemp").textContent = "—";
+      $("latestHum").textContent = "—";
+      $("latestStatusText").textContent = "—";
+      $("lastUpdatedText").textContent = "Last updated: —";
+      $("tempSub").textContent = "Last updated: —";
+      $("humSub").textContent = "Last updated: —";
+      return;
+    }
+
+    points.sort((a,b)=>a.timestamp-b.timestamp);
+    const last = points[points.length-1];
+
+    $("latestTemp").textContent = Number(last.temperature).toFixed(1);
+    $("latestHum").textContent = Number(last.humidity).toFixed(1);
+    $("latestStatusText").textContent = last.status;
+    const tStr = new Date(last.timestamp).toLocaleTimeString();
+    $("lastUpdatedText").textContent = "Last updated: " + tStr;
+    $("tempSub").textContent = "Last updated: " + tStr;
+    $("humSub").textContent = "Last updated: " + tStr;
+
+    setStatusBadge(last.status, true);
+
+    const alerts = [];
+
+    // show latest 40 rows
+    const show = points.slice(-40).reverse();
+    show.forEach(p=>{
+      const tr = document.createElement("tr");
+      const alert = isAlertPoint(p);
+      if(alert) tr.classList.add("alert");
+
+      tr.innerHTML = `
+        <td>${fmtTime(p.timestamp)}</td>
+        <td>${Number(p.temperature).toFixed(1)}</td>
+        <td>${Number(p.humidity).toFixed(1)}</td>
+        <td>${p.status}</td>
+        <td><button class="delbtn" data-ts="${p.timestamp}">Del</button></td>
+      `;
+
+      tr.querySelector("button").onclick = async ()=>{
+        if(!confirm("Delete this telemetry record from AWS?")) return;
+        const delUrl = `${API_BASE}/devices?deviceId=${encodeURIComponent(selectedDevice)}&timestamp=${p.timestamp}`;
+        const r = await fetch(delUrl, { method:"DELETE" });
+        if(!r.ok){
+          const txt = await r.text().catch(()=> "");
+          alert("Delete failed: " + r.status + " " + txt);
+          return;
+        }
+        showToast("<b>Deleted</b> telemetry row.", "ok");
+        fetchAndRender();
+      };
+
+      tbody.appendChild(tr);
+
+      if(alert) alerts.push(p);
+    });
+
+    if(!alerts.length){
+      alertsUl.innerHTML = `<li class="muted">No alerts in the current range.</li>`;
+    } else {
+      alerts.slice(0,10).forEach(p=>{
+        const li = document.createElement("li");
+        li.innerHTML = `<b>${fmtTime(p.timestamp)}</b> — temp ${Number(p.temperature).toFixed(1)}°C,
+          hum ${Number(p.humidity).toFixed(1)}% (status: ${p.status})`;
+        alertsUl.appendChild(li);
+      });
+    }
+  }
+
+  async function fetchAndRender(){
+    if(!selectedDevice) return;
+    try{
+      $("telemetryTableBody").innerHTML = `<tr><td colspan="5">Loading…</td></tr>`;
+      const points = await fetchTelemetry(selectedDevice, currentMinutes);
+
+      ensureChart();
+      points.sort((a,b)=>a.timestamp-b.timestamp);
+      chart.data.labels = points.map(p=>fmtTime(p.timestamp));
+      chart.data.datasets[0].data = points.map(p=>Number(p.temperature));
+      chart.data.datasets[1].data = points.map(p=>Number(p.humidity));
+      chart.update();
+
+      renderTableAndAlerts(points);
+    }catch(err){
+      console.error(err);
+      $("telemetryTableBody").innerHTML = `<tr><td colspan="5">Error loading data: ${String(err.message || err)}</td></tr>`;
+      showToast("<b>Error</b> loading telemetry. Check API URL / network.", "bad", 3800);
+    }
+  }
+
+  // -------- CSV Export ----------
+  async function downloadCsv(){
+    if(!selectedDevice) return;
+    const fromDate = $("exportFrom").value;
+    const toDate = $("exportTo").value;
+    if(!fromDate || !toDate) return alert("Select From and To dates");
+
+    const from = new Date(fromDate + "T00:00:00").getTime();
+    const to = new Date(toDate + "T23:59:59").getTime();
+
+    const url = `${API_BASE}/devices?deviceId=${encodeURIComponent(selectedDevice)}&from=${from}&to=${to}`;
+    const res = await fetch(url);
+    if(!res.ok){
+      const txt = await res.text().catch(()=> "");
+      return alert("Error fetching CSV data: " + res.status + " " + txt);
+    }
+    const items = await res.json();
+
+    const rows = [["deviceId","timestamp","isoTime","temperature","humidity","status"]];
+    items.forEach(p=>{
+      rows.push([p.deviceId,p.timestamp,new Date(p.timestamp).toISOString(),p.temperature,p.humidity,p.status]);
+    });
+    const csv = rows.map(r=>r.join(",")).join("\n");
+    const blob = new Blob([csv], {type:"text/csv"});
+    const urlBlob = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = urlBlob;
+    a.download = `${selectedDevice}_${fromDate}_${toDate}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(urlBlob);
+  }
+
+  // -------- Manual add ----------
+  async function manualAdd(){
+    const did = $("manualDeviceId").value.trim() || selectedDevice;
+    if(!did) return alert("DeviceId required");
+
+    const temp = parseFloat($("manualTemp").value);
+    const hum = parseFloat($("manualHum").value);
+    const status = $("manualStatus").value || "OK";
+    const tsRaw = $("manualTs").value.trim();
+
+    const body = {
+      deviceId: did,
+      temperature: isNaN(temp) ? 0 : temp,
+      humidity: isNaN(hum) ? 0 : hum,
+      status: status
+    };
+
+    // Convert timestamp if provided
+    if(tsRaw){
+      const ts = parseTimestamp(tsRaw);
+      if(!ts) return alert("Invalid timestamp. Use ms number or ISO datetime.");
+      body.timestamp = ts;
+    }
+
+    try{
+      await postTelemetry(body);
+      if(!devices.includes(did)){ devices.push(did); }
+      selectedDevice = did;
+      renderDevices();
+      updateSelectedLabels();
+      fetchAndRender();
+      showToast("<b>Added</b> telemetry record.", "ok");
+      $("manualTemp").value = "";
+      $("manualHum").value = "";
+      $("manualTs").value = "";
+    }catch(e){
+      console.error(e);
+      alert("Manual add failed: " + (e.message || e));
+    }
+  }
+
+  // -------- Generate sample points ----------
+  async function generatePoints(){
+    if(!selectedDevice) return alert("Select device first");
+    const count = 20;
+    const now = Date.now();
+    const records = [];
+
+    for(let i=0;i<count;i++){
+      const ts = now - (count-i)*5000; // 5 sec gap
+      const temp = (20 + Math.random()*10).toFixed(1);
+      const hum = (40 + Math.random()*30).toFixed(1);
+      const status = (Math.random() > 0.1) ? "OK" : (Math.random() > 0.5 ? "WARN":"ALERT");
+      records.push({
+        deviceId: selectedDevice,
+        timestamp: ts,
+        temperature: parseFloat(temp),
+        humidity: parseFloat(hum),
+        status: status
+      });
+    }
+
+    try{
+      await postTelemetry(records);
+      showToast("<b>Generated</b> 20 points.", "ok");
+      fetchAndRender();
+    }catch(e){
+      console.error(e);
+      alert("Generate failed: " + (e.message || e));
+    }
+  }
+
+  // -------- CSV parsing (robust) ----------
+  function parseTimestamp(raw){
+    const s = String(raw).trim();
+    if(!s) return null;
+
+    // numeric ms
+    if(/^\d{10,16}$/.test(s)){
+      const n = Number(s);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    // ISO or other date string
+    const ms = Date.parse(s);
+    if(Number.isFinite(ms)) return ms;
+
+    return null;
+  }
+
+  function detectDelimiter(line){
+    // simple detection between comma and semicolon
+    const commas = (line.match(/,/g) || []).length;
+    const semis  = (line.match(/;/g) || []).length;
+    return semis > commas ? ";" : ",";
+  }
+
+  // Minimal CSV parser with quotes support
+  function parseCSV(text){
+    const rows = [];
+    let row = [];
+    let cur = "";
+    let inQuotes = false;
+
+    for(let i=0;i<text.length;i++){
+      const ch = text[i];
+      const next = text[i+1];
+
+      if(ch === '"'){
+        if(inQuotes && next === '"'){ // escaped quote
+          cur += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+        continue;
+      }
+
+      if(!inQuotes && (ch === "\n" || ch === "\r")){
+        if(ch === "\r" && next === "\n") i++;
+        row.push(cur);
+        rows.push(row);
+        row = [];
+        cur = "";
+        continue;
+      }
+
+      cur += ch;
+    }
+
+    // last cell
+    row.push(cur);
+    rows.push(row);
+
+    // trim empty ending rows
+    return rows.map(r=>r.map(c=>String(c).trim())).filter(r=>r.join("").trim() !== "");
+  }
+
+  async function importCsv(){
+    try{
+      if(!selectedCsvFile) return alert("Choose a CSV file first.");
+
+      $("csvHint").textContent = "Reading file...";
+      const text = await selectedCsvFile.text();
+
+      if(!text.trim()) return alert("CSV file is empty.");
+
+      // Parse CSV (quotes-supported)
+      let rows = parseCSV(text);
+      if(rows.length < 2) return alert("CSV must have header + at least 1 data row.");
+
+      // Handle delimiter issue if file is semicolon-separated and parseCSV didn't split:
+      // If header is single column but contains commas/semis, split by delimiter.
+      const headerLine = rows[0].length === 1 ? rows[0][0] : rows[0].join(",");
+      const delimiter = detectDelimiter(headerLine);
+
+      // rebuild rows using delimiter split if needed
+      if(rows[0].length === 1 && (headerLine.includes(",") || headerLine.includes(";"))){
+        rows = rows.map(r => r[0].split(delimiter).map(x=>x.trim()));
+      }
+
+      const header = rows[0].map(h=>h.trim());
+      const required = ["deviceid","timestamp","temperature","humidity","status"];
+      const lower = header.map(h=>h.toLowerCase());
+
+      const idx = {
+        deviceId: lower.indexOf("deviceid"),
+        timestamp: lower.indexOf("timestamp"),
+        temperature: lower.indexOf("temperature"),
+        humidity: lower.indexOf("humidity"),
+        status: lower.indexOf("status"),
+      };
+
+      // Validate header
+      for(const k of required){
+        if(lower.indexOf(k) === -1){
+          $("csvHint").innerHTML = `Header missing: <b>${k}</b>.`;
+          return alert("CSV header invalid. Must include: deviceId,timestamp,temperature,humidity,status");
+        }
+      }
+
+      // Build records
+      const records = [];
+      for(let i=1;i<rows.length;i++){
+        const cols = rows[i];
+        const did = (cols[idx.deviceId] || "").trim();
+        const tsRaw = (cols[idx.timestamp] || "").trim();
+        if(!did || !tsRaw) continue;
+
+        const ts = parseTimestamp(tsRaw);
+        if(!ts) continue;
+
+        const t = parseFloat(cols[idx.temperature] || "0");
+        const h = parseFloat(cols[idx.humidity] || "0");
+        const st = (cols[idx.status] || "OK").trim().toUpperCase();
+
+        records.push({
+          deviceId: did,
+          timestamp: ts,
+          temperature: Number.isFinite(t) ? t : 0,
+          humidity: Number.isFinite(h) ? h : 0,
+          status: st || "OK"
+        });
+      }
+
+      if(!records.length){
+        $("csvHint").textContent = "No valid rows found (check timestamp format).";
+        return alert("No valid rows found. Timestamp must be ms number or ISO datetime.");
+      }
+
+      $("csvHint").innerHTML = `Uploading <b>${records.length}</b> rows...`;
+
+      // Upload in batches (prevents payload issues)
+      const BATCH = 100;
+      let uploaded = 0;
+
+      for(let start=0; start<records.length; start += BATCH){
+        const batch = records.slice(start, start+BATCH);
+        await postTelemetry(batch);
+        uploaded += batch.length;
+        $("csvHint").innerHTML = `Uploading... <b>${uploaded}</b> / <b>${records.length}</b>`;
+      }
+
+      // Add any new device IDs to UI list
+      const newDeviceIds = [...new Set(records.map(r=>r.deviceId))];
+      let changed = false;
+      newDeviceIds.forEach(id=>{
+        if(!devices.includes(id)){
+          devices.push(id);
+          changed = true;
+        }
+      });
+      if(changed) saveDevices();
+
+      // Refresh if selected device is in uploaded set
+      if(newDeviceIds.includes(selectedDevice)){
+        fetchAndRender();
+      }
+
+      showToast(`<b>Imported</b> ${records.length} rows successfully.`, "ok", 4200);
+      $("csvHint").innerHTML = `Imported <b>${records.length}</b> rows successfully.`;
+      $("csvInput").value = "";
+      selectedCsvFile = null;
+
+    }catch(err){
+      console.error(err);
+      $("csvHint").innerHTML = `<span style="color:#b91c1c"><b>Import failed:</b> ${String(err.message || err)}</span>`;
+      alert("CSV import failed: " + (err.message || err));
+    }
+  }
+
+  // -------- Tools drawer open/close ----------
+  function openTools(){
+    $("overlay").classList.add("show");
+    $("toolsDrawer").classList.add("show");
+    $("toolsDrawer").setAttribute("aria-hidden", "false");
+  }
+  function closeTools(){
+    $("overlay").classList.remove("show");
+    $("toolsDrawer").classList.remove("show");
+    $("toolsDrawer").setAttribute("aria-hidden", "true");
+  }
+  function toggleTools(){
+    const open = $("toolsDrawer").classList.contains("show");
+    open ? closeTools() : openTools();
+  }
+
+  // -------- init ----------
+  function init(){
+    loadOperator();
+
+    if(!devices.length) devices = ["device-001"];
+    if(!selectedDevice) selectedDevice = devices[0];
+
+    renderDevices();
+    updateSelectedLabels();
+    fetchAndRender();
+
+    $("saveOperatorBtn").onclick = saveOperator;
+    $("logoutBtn").onclick = ()=>{
+      clearSession();
+      location.href = "login.html";
+    };
+
+    $("addDeviceBtn").onclick = ()=>{
+      const id = $("newDeviceInput").value.trim();
+      if(!id) return;
+      if(!devices.includes(id)) devices.push(id);
+      selectedDevice = id;
+      $("newDeviceInput").value = "";
+      renderDevices();
+      updateSelectedLabels();
+      fetchAndRender();
+      showToast("<b>Added</b> device button.", "ok");
+    };
+
+    $("renameDeviceBtn").onclick = ()=>{
+      const id = $("newDeviceInput").value.trim();
+      if(!id || !selectedDevice) return;
+      const idx = devices.indexOf(selectedDevice);
+      if(idx >= 0) devices[idx] = id;
+      selectedDevice = id;
+      $("newDeviceInput").value = "";
+      renderDevices();
+      updateSelectedLabels();
+      fetchAndRender();
+      showToast("<b>Renamed</b> selected device.", "ok");
+    };
+
+    $("deleteDeviceBtn").onclick = ()=>{
+      if(!selectedDevice) return;
+      if(!confirm("Remove selected device button from UI?")) return;
+      devices = devices.filter(d=>d !== selectedDevice);
+      selectedDevice = devices[0] || null;
+      saveDevices();
+      renderDevices();
+      updateSelectedLabels();
+      if(selectedDevice) fetchAndRender();
+      showToast("<b>Removed</b> device button.", "ok");
+    };
+
+    $("downloadCsvBtn").onclick = downloadCsv;
+    $("refreshBtn").onclick = fetchAndRender;
+
+    // Tools drawer controls
+    $("toolsToggle").onclick = toggleTools;
+    $("drawerCloseBtn").onclick = closeTools;
+    $("overlay").onclick = closeTools;
+    window.addEventListener("keydown", (e)=>{
+      if(e.key === "Escape") closeTools();
+    });
+
+    // Tool actions
+    $("manualAddBtn").onclick = manualAdd;
+    $("generateBtn").onclick = generatePoints;
+
+    // CSV import
+    $("csvInput").addEventListener("change", (e)=>{
+      selectedCsvFile = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+      $("csvHint").textContent = selectedCsvFile ? ("Selected: " + selectedCsvFile.name) : "Choose a file then click Import.";
+    });
+    $("importCsvBtn").onclick = importCsv;
+
+    // Range pills
+    document.querySelectorAll(".pillbtn").forEach(btn=>{
+      btn.onclick = ()=>{
+        document.querySelectorAll(".pillbtn").forEach(b=>b.classList.remove("active"));
+        btn.classList.add("active");
+        currentMinutes = parseInt(btn.dataset.range,10) || 1;
+        fetchAndRender();
+      };
+    });
+  }
+
+  window.addEventListener("load", init);
+</script>
+</body>
+</html>
